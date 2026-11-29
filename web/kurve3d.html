@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph Curve Surface</title>
+<style>
+:root{--bg:#000;--amber:#f8a51c;--red:#8f1010;--sel:#1d63b8;--gray:#2c2c2c;--gray2:#1b1b1b;--frame:#4a4a4a;--mute:#9b9b9b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:14px/1.25 Arial,"Helvetica Neue",sans-serif;overflow:hidden}
+#hint{font:15px/22px "Courier New",monospace;padding:0 6px;color:#fff;background:#000;height:22px}
+.bar{display:flex;gap:3px;margin:0 3px 2px;height:22px}
+.am{background:var(--amber);color:#000;padding:0 6px;font-size:16px;line-height:22px;white-space:nowrap}
+.rd{background:var(--red);color:#fff;padding:0 8px;font-size:16px;line-height:22px;white-space:nowrap;cursor:pointer;user-select:none;position:relative}
+.lbl{color:var(--amber);font-size:15px;line-height:22px;padding:0 6px}
+select{background:var(--amber);color:#000;border:0;font:15px Arial;height:22px;padding:0 4px;outline:none}
+#bar3{display:flex;gap:2px;margin:0 3px;height:20px;align-items:stretch}
+#bar3 .r{background:var(--gray2);padding:0 9px;line-height:20px;cursor:pointer;font-size:14px}
+#bar3 .r.on{background:var(--sel)}
+#bar3 .sp{flex:1}
+#bar3 .t{background:var(--gray);padding:0 12px;line-height:20px;font-size:14px;cursor:pointer}
+#bar3 .t.on{background:var(--sel)}
+#main{position:absolute;top:92px;left:3px;right:3px;bottom:3px;display:grid;grid-template-columns:1fr 400px;gap:3px}
+#flaeche{position:relative;background:radial-gradient(ellipse at 50% 35%,#5a5a5a 0%,#3a3a3a 45%,#1c1c1c 100%);border:1px solid var(--frame)}
+#plot{position:absolute;inset:0}
+#tb{position:absolute;top:0;left:0;right:0;height:16px;background:#141414;display:flex;font-size:10px;color:var(--mute);z-index:2}
+#tb span{flex:1;text-align:center;line-height:16px;border-right:1px solid #222}
+#rechts{display:flex;flex-direction:column;gap:3px;min-height:0}
+.p{flex:1;border:1px solid var(--frame);background:#000;display:flex;flex-direction:column;min-height:0}
+.ph{background:#000;color:#fff;font-size:15px;padding:2px 6px;display:flex;gap:10px}
+.ph2{display:flex;gap:24px;padding:1px 6px;color:var(--amber);font-size:14px;border-bottom:1px solid #222}
+.ph2 b{font-weight:400;color:#fff;margin-left:auto}
+.tl{display:flex;justify-content:center;gap:14px;font-size:10px;color:var(--mute);padding:2px}
+.ch{flex:1;min-height:0;position:relative}
+.ch svg{position:absolute;inset:0;width:100%;height:100%}
+#menu{position:absolute;top:22px;left:0;width:260px;background:#000;border:1px solid var(--frame);display:none;z-index:30;font-size:13px}
+#menu div{padding:4px 8px}#menu div:hover{background:var(--sel)}
+#tabelle{position:absolute;inset:0;background:#000;overflow:auto;display:none;z-index:5}
+#tabelle table{border-collapse:collapse;font-size:12px;width:100%}
+#tabelle th{position:sticky;top:0;background:#1a1a1a;color:var(--amber);font-weight:400;padding:3px 6px;text-align:right}
+#tabelle td{padding:2px 6px;text-align:right;border-bottom:1px solid #141414}
+#tabelle td:first-child,#tabelle th:first-child{text-align:left}
+@media (max-width:900px){#main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.am,.rd{font-size:13px}#hint{font-size:12px}}
+</style>
+<style>::-webkit-scrollbar{width:9px;height:9px;background:#0a0a0a}::-webkit-scrollbar-thumb{background:#3a3a3a;border:2px solid #0a0a0a}::-webkit-scrollbar-thumb:hover{background:#ffa028}::-webkit-scrollbar-corner,::-webkit-scrollbar-track{background:#0a0a0a}</style></head>
+<body>
+<div id="hint">Click point on 3D surface to update term and tenor charts</div>
+<div class="bar">
+  <span class="am">WTI Crude Futures Curve</span>
+  <span class="rd" id="act">97) Actions ▾<div id="menu"><div data-a="lp">◂ Launchpad</div><div data-a="oil">Öl-Monitor (Karte)</div><div data-a="png">Oberfläche als PNG</div></div></span>
+  <span class="rd" id="tab">98) Table</span>
+  <span class="rd" style="flex:1;text-align:right">Graph Curve Surface</span>
+</div>
+<div class="bar">
+  <span class="am" id="von"></span><span class="lbl">–</span><span class="am" id="bis"></span>
+  <select id="quelle"><option value="akt">Settle · M1–M12 (Yahoo)</option><option value="hist">Settle · M1–M4 (EIA bis 2024)</option></select>
+  <span class="lbl">Tenor</span><select id="t0"></select><span class="lbl">–</span><select id="t1"></select>
+</div>
+<div id="bar3"><span class="r" data-d="7">1W</span><span class="r" data-d="31">1M</span><span class="r" data-d="183">6M</span><span class="r" data-d="ytd">YTD</span><span class="r" data-d="365">1Y</span><span class="r" data-d="1826">5Y</span><span class="r" data-d="all">Max</span>
+  <span class="sp"></span><span class="t" style="background:#1b1b1b">»</span><span class="t on">Term/Tenor</span><span class="t" id="clist">Curve List</span><span class="t">⚙ Options</span></div>
+<div id="main">
+  <div id="flaeche"><div id="tb"><span>Legend</span><span>View</span><span>Rotate</span><span>Pan</span><span>Zoom</span><span>Pick</span><span>Flat</span><span>Copy Image</span></div><div id="plot"></div><div id="tabelle"></div></div>
+  <div id="rechts">
+    <div class="p"><div class="ph">1) Graph Curves (GC)<span id="gcd" style="margin-left:auto"></span></div><div class="ph2">CL<b id="gcv"></b></div><div class="tl">✛ Track · ∠ Annotate · 🔍 Zoom</div><div class="ch" id="gc"></div></div>
+    <div class="p"><div class="ph">2) Graph Curve Tenors (GCT)</div><div class="ph2">CL<b id="gctt"></b></div><div class="tl">✛ Track · ∠ Annotate · 🔍 Zoom</div><div class="ch" id="gct"></div></div>
+  </div>
+</div>
+<script src="kurve3d.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+const QU = { akt: window.K3D, hist: window.K3H };
+let Q = "akt", RNG = "all", SEL = { d: null, t: 0 };
+const de = (x, k = 2) => (+x).toLocaleString("de-DE", { minimumFractionDigits: k, maximumFractionDigits: k });
+const datum = s => { const [y, m, d] = s.split("-"); return `${+m}/${+d}/${y}`; };
+function daten() {
+  const D = QU[Q]; let i0 = 0; const n = D.tage.length, last = new Date(D.tage[n - 1]);
+  if (RNG === "ytd") i0 = D.tage.findIndex(t => t >= D.tage[n - 1].slice(0, 4));
+  else if (RNG !== "all") { const g = new Date(last - RNG * 864e5); i0 = Math.max(0, D.tage.findIndex(t => new Date(t) >= g)); }
+  const t0 = +document.getElementById("t0").value, t1 = +document.getElementById("t1").value;
+  const ten = D.tenor.slice(t0, t1 + 1);
+  return { tage: D.tage.slice(i0), tenor: ten, z: D.z.slice(i0).map(r => r.slice(t0, t1 + 1)), t0 };
+}
+function tenorWahl() {
+  const D = QU[Q]; const o = D.tenor.map((t, i) => `<option value="${i}">${t}</option>`).join("");
+  document.getElementById("t0").innerHTML = o; document.getElementById("t1").innerHTML = o; document.getElementById("t1").value = D.tenor.length - 1;
+}
+// Bloomberg-artige Farbskala (blau → cyan → grün → gelb → rot)
+const SKALA = [[0, "#1a1ad0"], [0.18, "#1f5cff"], [0.36, "#18b4ff"], [0.5, "#19e0c8"], [0.62, "#3ce65a"], [0.76, "#c8f028"], [0.88, "#ffd21e"], [1, "#ff3a14"]];
+function zeichne() {
+  const d = daten(), n = d.tage.length;
+  document.getElementById("von").textContent = datum(d.tage[0]); document.getElementById("bis").textContent = datum(d.tage[n - 1]);
+  const schritt = Math.max(1, Math.round(n / 10)), yt = d.tage.map((_, i) => i).filter(i => i % schritt === 0 || i === n - 1);
+  baue3D(d, yt);
+  if (!SEL.d || !d.tage.includes(SEL.d)) SEL.d = d.tage[n - 1];
+  rechts(); tabelle();
+}
+// ================= 3D-Oberfläche mit Three.js (Bloomberg „Graph Curve Surface“) =================
+// Weltkoordinaten: x = Tenor (0..LX, nach hinten rechts), z = Datum (0 = ältestes hinten .. LZ = neuestes vorne), y = Wert (0..LY)
+const LX = 10, LZ = 12, LY = 4.2, GAP = 1.6, BODEN = -1.4;
+const G = { r: null, sc: null, cam: null, az: -0.64, el: 0.36, dist: 30, mesh: null, d: null, labels: [], wrap: null };
+function jet(t) {   // Farbskala wie Bloomberg (blau → cyan → grün → gelb → rot)
+  const S = [[0, [16, 16, 200]], [0.2, [20, 90, 255]], [0.38, [20, 190, 255]], [0.52, [25, 230, 190]], [0.64, [60, 230, 80]], [0.77, [200, 240, 40]], [0.88, [255, 210, 30]], [1, [255, 50, 20]]];
+  t = Math.max(0, Math.min(1, t)); let i = 0; while (i < S.length - 2 && t > S[i + 1][0]) i++;
+  const [a, ca] = S[i], [b, cb] = S[i + 1], u = (t - a) / (b - a);
+  return ca.map((v, k) => (v + (cb[k] - v) * u) / 255);
+}
+function g3init() {
+  if (G.r) return;
+  const host = document.getElementById("plot");
+  G.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  G.r.setPixelRatio(window.devicePixelRatio || 1);
+  host.appendChild(G.r.domElement);
+  G.wrap = document.createElement("div"); G.wrap.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden;font:11px Arial;color:#f2f2f2";
+  host.appendChild(G.wrap);
+  G.sc = new THREE.Scene();
+  G.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 500);
+  // Maus: ziehen = drehen, Rad = zoomen, Klick = Punkt wählen
+  let zieh = null, bewegt = false;
+  host.addEventListener("mousedown", e => { zieh = [e.clientX, e.clientY, G.az, G.el]; bewegt = false; });
+  window.addEventListener("mousemove", e => { if (!zieh) return; const dx = e.clientX - zieh[0], dy = e.clientY - zieh[1]; if (Math.abs(dx) + Math.abs(dy) > 3) bewegt = true;
+    G.az = zieh[2] - dx * 0.006; G.el = Math.max(0.05, Math.min(1.3, zieh[3] + dy * 0.005)); g3render(); });
+  window.addEventListener("mouseup", e => { if (zieh && !bewegt) g3pick(e); zieh = null; });
+  host.addEventListener("wheel", e => { e.preventDefault(); G.dist = Math.max(12, Math.min(60, G.dist * (e.deltaY > 0 ? 1.08 : 0.93))); g3render(); }, { passive: false });
+  new ResizeObserver(() => g3render()).observe(host);
+}
+function linienMat(farbe, op) { return new THREE.LineBasicMaterial({ color: farbe, transparent: op < 1, opacity: op }); }
+function segmente(pts, mat) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); return new THREE.LineSegments(g, mat); }
+function baue3D(d, yt) {
+  g3init(); G.d = d;
+  while (G.sc.children.length) G.sc.remove(G.sc.children[0]);
+  const nx = d.tenor.length, nz = d.tage.length, zs = d.z.flat(), lo = Math.min(...zs), hi = Math.max(...zs), rr = hi - lo || 1;
+  const X = j => j / (nx - 1) * LX, Z = i => i / (nz - 1) * LZ, Y = v => (v - lo) / rr * LY;
+  G.X = X; G.Z = Z; G.Y = Y; G.lo = lo; G.hi = hi;
+  // --- Fläche (ungeschattet, Vertex-Farben) ---
+  const pos = [], col = [], idx = [];
+  for (let i = 0; i < nz; i++) for (let j = 0; j < nx; j++) { const v = d.z[i][j]; pos.push(X(j), Y(v), Z(i)); col.push(...jet((v - lo) / rr)); }
+  for (let i = 0; i < nz - 1; i++) for (let j = 0; j < nx - 1; j++) { const a = i * nx + j, b = a + 1, c = a + nx, e = c + 1; idx.push(a, c, b, b, c, e); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+  G.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  G.sc.add(G.mesh);
+  // --- harte Linien: jede Datumszeile hell, jede Laufzeit dunkel ---
+  const zeil = [], spal = [];
+  for (let i = 0; i < nz; i++) for (let j = 0; j < nx - 1; j++) zeil.push(X(j), Y(d.z[i][j]), Z(i), X(j + 1), Y(d.z[i][j + 1]), Z(i));
+  for (let j = 0; j < nx; j++) for (let i = 0; i < nz - 1; i++) spal.push(X(j), Y(d.z[i][j]), Z(i), X(j), Y(d.z[i + 1][j]), Z(i + 1));
+  G.sc.add(segmente(zeil, linienMat(0xffffff, 0.42)));
+  G.sc.add(segmente(spal, linienMat(0x0a0a0a, 0.35)));
+  // --- Bodenplatte (grau, mit Rahmen und Gitter) ---
+  const m = 0.6, fx0 = -m, fx1 = LX + m, fz0 = -m, fz1 = LZ + m;
+  const platte = (ecken, farbe, op) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(ecken.flat(), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false })); };
+  G.sc.add(platte([[fx0, BODEN, fz0], [fx1, BODEN, fz0], [fx1, BODEN, fz1], [fx0, BODEN, fz1]], 0x8c8c8c, 0.55));
+  const bod = [];
+  for (let j = 0; j < nx; j++) bod.push(X(j), BODEN, fz0, X(j), BODEN, fz1);
+  for (let k = 0; k <= 10; k++) { const z = fz0 + (fz1 - fz0) * k / 10; bod.push(fx0, BODEN, z, fx1, BODEN, z); }
+  G.sc.add(segmente(bod, linienMat(0xd8d8d8, 0.45)));
+  G.sc.add(segmente([fx0, BODEN, fz0, fx1, BODEN, fz0, fx1, BODEN, fz0, fx1, BODEN, fz1, fx1, BODEN, fz1, fx0, BODEN, fz1, fx0, BODEN, fz1, fx0, BODEN, fz0], linienMat(0xf0f0f0, 0.95)));
+  // --- zwei freistehende Gitterplatten mit Abstand (hinten an ältestem Datum, rechts an längster Laufzeit) ---
+  const yU = -0.3, yO = LY + 0.3, ticks = 6;
+  const wand = (p0, p1, aussen) => {   // p0/p1 = untere Kanten-Endpunkte (x,z), aussen = Seite für Zahlen
+    const [x0, z0] = p0, [x1, z1] = p1;
+    G.sc.add(platte([[x0, yU, z0], [x1, yU, z1], [x1, yO, z1], [x0, yO, z0]], 0x6a6a6a, 0.32));
+    const L = [x0, yU, z0, x1, yU, z1, x1, yU, z1, x1, yO, z1, x1, yO, z1, x0, yO, z0, x0, yO, z0, x0, yU, z0];
+    const g = [];
+    for (let k = 1; k < ticks; k++) { const y = yU + (yO - yU) * k / ticks; g.push(x0, y, z0, x1, y, z1); }
+    for (let k = 1; k < 6; k++) { const t = k / 6, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; g.push(x, yU, z, x, yO, z); }
+    G.sc.add(segmente(L, linienMat(0xf2f2f2, 1))); G.sc.add(segmente(g, linienMat(0xe6e6e6, 0.55)));
+    // Zahlen außen
+    for (let k = 0; k <= ticks; k++) { const y = yU + (yO - yU) * k / ticks, v = lo + (y - 0) / LY * rr; const [ax, az] = aussen; G.labels.push({ p: [ax, y, az], t: de(v), cls: "zahl" }); }
+  };
+  G.labels = [];
+  const zW = -GAP, xW = LX + GAP;
+  wand([LX * 0.1, zW], [LX * 0.95, zW], [LX * 0.1 - 0.55, zW]);                 // hintere Platte, Zahlen links
+  wand([xW, LZ * 0.05], [xW, LZ * 0.9], [xW, LZ * 0.9 + 0.7]);                   // rechte Platte, Zahlen vorne-rechts
+  // Achsbeschriftungen am Boden
+  for (const i of yt) G.labels.push({ p: [fx0 - 0.25, BODEN, Z(i)], t: datum(d.tage[i]), cls: "rechts" });
+  d.tenor.forEach((t, j) => G.labels.push({ p: [X(j), BODEN, fz1 + 0.45], t, cls: "mitte" }));
+  G.labels.push({ p: [fx0 - 3.2, BODEN, LZ * 0.55], t: "Date", cls: "titel" });
+  G.labels.push({ p: [LX * 0.55, BODEN, fz1 + 2.2], t: "Tenor", cls: "titel" });
+  G.labels.push({ p: [LX * 0.1 - 2.2, LY * 0.5, zW], t: "Preis ($)", cls: "titel senk" });
+  G.labels.push({ p: [xW, LY * 0.5, LZ * 0.9 + 2.4], t: "Preis ($)", cls: "titel senk" });
+  // Label-Elemente
+  G.wrap.innerHTML = G.labels.map((l, k) => `<span data-k="${k}" style="position:absolute;white-space:nowrap;${l.cls.includes("titel") ? "font-size:13px;" : ""}${l.cls.includes("senk") ? "transform-origin:0 0;" : ""}">${l.t}</span>`).join("");
+  G.els = [...G.wrap.children];
+  // Farbskala links unten
+  let fb = document.getElementById("farbbalken");
+  if (!fb) { fb = document.createElement("div"); fb.id = "farbbalken"; fb.style.cssText = "position:absolute;left:10px;bottom:12px;display:flex;gap:4px;font:10px Arial;color:#f2f2f2;pointer-events:none"; document.getElementById("plot").appendChild(fb); }
+  const st = Array.from({ length: 7 }, (_, k) => lo + rr * (6 - k) / 6);
+  fb.innerHTML = `<div style="width:7px;height:150px;background:linear-gradient(to top,${Array.from({ length: 9 }, (_, k) => `rgb(${jet(k / 8).map(v => Math.round(v * 255))})`).join(",")})"></div><div style="display:flex;flex-direction:column;justify-content:space-between;height:156px;margin-top:-3px">${st.map(v => `<span>${de(v)}</span>`).join("")}</div>`;
+  g3render();
+}
+function g3render() {
+  if (!G.r) return;
+  const host = document.getElementById("plot"), w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+  G.r.setSize(w, h, false); G.r.domElement.style.width = w + "px"; G.r.domElement.style.height = h + "px";
+  G.cam.aspect = w / h; G.cam.updateProjectionMatrix();
+  const c = new THREE.Vector3(LX / 2 + 0.6, LY * 0.25, LZ / 2 - 0.4);
+  G.cam.position.set(c.x + G.dist * Math.cos(G.el) * Math.sin(G.az), c.y + G.dist * Math.sin(G.el), c.z + G.dist * Math.cos(G.el) * Math.cos(G.az));
+  G.cam.lookAt(c);
+  G.r.render(G.sc, G.cam);
+  // HTML-Beschriftungen projizieren
+  const v = new THREE.Vector3();
+  G.labels.forEach((l, k) => {
+    v.set(...l.p).project(G.cam); const el = G.els[k]; if (!el) return;
+    const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
+    let tx = "-50%"; if (l.cls === "rechts") tx = "-100%"; if (l.cls === "zahl") tx = "-50%";
+    el.style.left = x + "px"; el.style.top = y + "px";
+    el.style.transform = l.cls.includes("senk") ? "rotate(-90deg) translate(-50%,-50%)" : `translate(${tx},-50%)`;
+    el.style.display = v.z < 1 ? "block" : "none";
+  });
+}
+function g3pick(e) {
+  if (!G.mesh) return;
+  const host = document.getElementById("plot"), r = host.getBoundingClientRect();
+  const m = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(m, G.cam);
+  const hit = ray.intersectObject(G.mesh)[0]; if (!hit) return;
+  const d = G.d, nx = d.tenor.length, nz = d.tage.length;
+  const j = Math.round(hit.point.x / LX * (nx - 1)), i = Math.round(hit.point.z / LZ * (nz - 1));
+  SEL = { d: d.tage[Math.max(0, Math.min(nz - 1, i))], t: d.t0 + Math.max(0, Math.min(nx - 1, j)) }; rechts();
+}
+
+function linie(el, xs, ys, labels, punkte, farbe) {
+  const W = el.clientWidth || 380, H = el.clientHeight || 200, P = { l: 6, r: 44, t: 8, b: 18 };
+  const lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .08 || 1, y0 = lo - pad, y1 = hi + pad, n = ys.length;
+  const X = i => P.l + (n > 1 ? i / (n - 1) : .5) * (W - P.l - P.r), Y = v => P.t + (1 - (v - y0) / (y1 - y0)) * (H - P.t - P.b);
+  const g = Array.from({ length: 8 }, (_, i) => y0 + (y1 - y0) * (i + .5) / 8);
+  const xi = labels.map((_, i) => i).filter(i => n <= 12 || i % Math.ceil(n / 6) === 0);
+  const pts = ys.map((v, i) => `${X(i)},${Y(v)}`).join(" ");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <rect x="${P.l}" y="${P.t}" width="${W - P.l - P.r}" height="${H - P.t - P.b}" fill="#060d16"/>
+    ${g.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2a3a" stroke-dasharray="2 3"/><text x="${W - P.r + 4}" y="${Y(v) + 4}" fill="#ccc" font-size="10">${de(v)}</text>`).join("")}
+    ${xi.map(i => `<line x1="${X(i)}" x2="${X(i)}" y1="${P.t}" y2="${H - P.b}" stroke="#1d2a3a" stroke-dasharray="2 3"/><text x="${X(i)}" y="${H - 5}" fill="#ccc" font-size="10" text-anchor="middle">${labels[i]}</text>`).join("")}
+    ${farbe === "fl" ? `<polygon points="${X(0)},${H - P.b} ${pts} ${X(n - 1)},${H - P.b}" fill="#1b6a8a" opacity=".55"/>` : ""}
+    <polyline points="${pts}" fill="none" stroke="${farbe === "fl" ? "#7fd6f0" : "#e8e8e8"}" stroke-width="1.4"/>
+    ${punkte ? ys.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="#fff"/>`).join("") : ""}</svg>`;
+}
+function rechts() {
+  const D = QU[Q], d = daten(), i = D.tage.indexOf(SEL.d), row = D.z[i];
+  document.getElementById("gcd").textContent = datum(SEL.d);
+  const t0 = d.t0, t1 = t0 + d.tenor.length - 1, kurve = row.slice(t0, t1 + 1);
+  document.getElementById("gcv").textContent = `${d.tenor[0]} ${de(kurve[0])} · ${d.tenor.at(-1)} ${de(kurve.at(-1))} · ${kurve[0] > kurve.at(-1) ? "Backwardation" : "Contango"}`;
+  linie(document.getElementById("gc"), null, kurve, d.tenor, true, "w");
+  const tn = D.tenor[SEL.t], serie = d.z.map(r => r[SEL.t - t0]);
+  document.getElementById("gctt").textContent = `${tn} Tenor`;
+  linie(document.getElementById("gct"), null, serie, d.tage.map(datum), false, "fl");
+}
+function tabelle() {
+  const d = daten();
+  document.getElementById("tabelle").innerHTML = `<table><tr><th>Datum</th>${d.tenor.map(t => `<th>${t}</th>`).join("")}<th>M1−Ende</th></tr>` +
+    d.tage.map((t, i) => `<tr><td>${t}</td>${d.z[i].map(v => `<td>${de(v)}</td>`).join("")}<td style="color:${d.z[i][0] >= d.z[i].at(-1) ? "#3ccf5c" : "#ff4d3d"}">${de(d.z[i][0] - d.z[i].at(-1))}</td></tr>`).reverse().join("") + "</table>";
+}
+document.querySelectorAll("#bar3 .r").forEach(b => b.onclick = () => { RNG = b.dataset.d === "all" || b.dataset.d === "ytd" ? b.dataset.d : +b.dataset.d; document.querySelectorAll("#bar3 .r").forEach(x => x.classList.toggle("on", x === b)); zeichne(); });
+document.getElementById("quelle").onchange = e => { Q = e.target.value; SEL = { d: null, t: 0 }; tenorWahl(); zeichne(); };
+document.getElementById("t0").onchange = document.getElementById("t1").onchange = () => { const a = document.getElementById("t0"), b = document.getElementById("t1"); if (+a.value >= +b.value) a.value = Math.max(0, +b.value - 1); SEL.t = Math.max(SEL.t, +a.value); SEL.t = Math.min(SEL.t, +b.value); zeichne(); };
+document.getElementById("tab").onclick = () => { const t = document.getElementById("tabelle"); t.style.display = t.style.display === "block" ? "none" : "block"; };
+document.getElementById("clist").onclick = document.getElementById("tab").onclick;
+const act = document.getElementById("act"), menu = document.getElementById("menu");
+act.onclick = e => { if (e.target === act) menu.style.display = menu.style.display === "block" ? "none" : "block"; };
+menu.querySelectorAll("div").forEach(m => m.onclick = () => { menu.style.display = "none"; if (m.dataset.a === "lp") location.href = "terminal.html"; if (m.dataset.a === "oil") location.href = "anbaukarte.html?mode=oel"; if (m.dataset.a === "png") { g3render(); const a = document.createElement("a"); a.download = "wti_curve_surface.png"; a.href = G.r.domElement.toDataURL(); a.click(); } });
+window.addEventListener("resize", () => { rechts(); g3render(); });
+tenorWahl(); document.querySelector('#bar3 .r[data-d="all"]').classList.add("on"); zeichne();
+</script>
+</body>
+</html>

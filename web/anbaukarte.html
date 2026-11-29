@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anbaukarte</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--bg:#000;--amber:#f8a51c;--amber-t:#3b2400;--red:#8f1010;--text:#fff;--mute:#9b9b9b;--sel:#1d63b8;--gray:#2c2c2c;--gray2:#1b1b1b;--frame:#4a4a4a;--sea:#17283a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.25 Arial,"Helvetica Neue",sans-serif;overflow:hidden}
+#top{display:flex;height:22px;gap:3px;margin:2px 3px 0}
+#search{flex:0 0 25.5%;min-width:110px;background:var(--amber);color:#000;border:0;font:17px/22px Arial,sans-serif;padding:0 5px;outline:none}
+#search::placeholder{color:var(--amber-t)}
+#actions{flex:0 0 10.5%;min-width:96px;background:var(--red);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;user-select:none;position:relative}
+#actions .car{font-size:9px}
+#title{flex:1;background:var(--red);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;white-space:nowrap;overflow:hidden}
+#bar2{display:flex;height:18px;align-items:stretch;gap:2px;margin:2px 3px 0}
+.tab{padding:0 5px;color:#fff;cursor:pointer;font-size:14px;line-height:18px;background:var(--gray2)}
+.tab.on{background:var(--sel)}
+#spacer{flex:1}
+#mc-toggle{background:var(--gray);color:#fff;width:26px;text-align:center;cursor:pointer;font-size:15px;line-height:17px;user-select:none}
+#mc-title{width:190px;background:var(--gray);color:#fff;text-align:center;font-size:14px;line-height:18px;cursor:pointer;user-select:none}
+#main{position:absolute;top:47px;left:3px;right:3px;bottom:3px;border:1px solid var(--frame);overflow:hidden}
+#map{position:absolute;inset:0;background:var(--sea)}
+#legend{position:absolute;left:6px;bottom:6px;background:#000;border:1px solid var(--frame);padding:4px 6px 5px;z-index:5}
+#legend .l{margin:3px 0 2px;font-weight:700;font-size:10px}
+#legend .l:first-child{margin-top:0}
+#legend .ramp{height:8px;width:118px}
+#legend .ax{display:flex;justify-content:space-between;font-size:9px;color:#fff;width:118px;margin-top:1px}
+#panel{position:absolute;top:0;right:0;width:219px;max-height:100%;background:#000;border-left:1px solid var(--frame);border-bottom:1px solid var(--frame);z-index:6;overflow:auto;padding:0}
+#panel.zu{display:none}
+#panel h4{margin:0;background:var(--gray);color:#fff;font-size:13px;font-weight:400;padding:2px 6px;border-top:1px solid #000;cursor:default}
+#panel h4::before{content:"▾ ";font-size:10px;color:#cfcfcf}
+#panel label,#panel .row{display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:pointer;font-size:13px;color:#fff;border-bottom:1px solid #1a1a1a}
+#panel label:hover{background:#0f2440}
+#panel .sw{width:10px;height:10px;display:inline-block;flex:none}
+#panel .val{margin-left:auto;color:#fff}
+#panel input[type=checkbox]{appearance:none;-webkit-appearance:none;width:11px;height:11px;border:1px solid #bdbdbd;background:#000;margin:0;flex:none;cursor:pointer}
+#panel input[type=checkbox]:checked{background:var(--sel);border-color:#8fb6e8}
+#panel input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:#3a3a3a;margin:6px 0 2px;cursor:pointer}
+#panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:12px;background:#d9d9d9;border:0;border-radius:0}
+#panel input[type=range]::-moz-range-thumb{width:8px;height:12px;background:#d9d9d9;border:0;border-radius:0}
+#panel .blk{display:block;padding:3px 6px 5px;border-bottom:1px solid #1a1a1a;font-size:13px}
+#panel input[type=radio]{appearance:none;-webkit-appearance:none;width:11px;height:11px;border:1px solid #bdbdbd;border-radius:50%;background:#000;margin:0;flex:none;cursor:pointer}
+#panel input[type=radio]:checked{background:var(--sel);border-color:#8fb6e8}
+#spark{margin-top:6px}
+#spark .t{font-size:11px;color:var(--mute);display:flex;justify-content:space-between}
+#panel .note{padding:4px 6px 6px;color:var(--mute);font-size:11px}
+#info{position:absolute;top:6px;left:34px;width:290px;max-width:calc(100% - 44px);background:rgba(0,0,0,.94);border:1px solid var(--frame);padding:6px 9px 8px;z-index:7;display:none}
+#info .h{color:var(--amber);font-weight:600;margin-bottom:4px}
+#info table{width:100%;border-collapse:collapse;font-size:12px}
+#info td{padding:2px 0;border-bottom:1px solid #1d1d1d}
+#info td:last-child{text-align:right}
+#info .x{position:absolute;right:6px;top:4px;cursor:pointer;color:var(--mute)}
+#tablev{position:absolute;inset:0;overflow:auto;background:#000;display:none;z-index:8;padding:6px}
+#tablev table{border-collapse:collapse;width:100%;font-size:12px}
+#tablev th{position:sticky;top:0;background:#1a1a1a;color:var(--amber);text-align:right;padding:4px 6px;cursor:pointer;white-space:nowrap}
+#tablev th:first-child,#tablev th:nth-child(2),#tablev td:first-child,#tablev td:nth-child(2){text-align:left}
+#tablev td{padding:3px 6px;border-bottom:1px solid #161616;text-align:right}
+#tablev tr:hover td{background:#10223a;cursor:pointer}
+#tbar{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+#tbar select{background:#111;color:#fff;border:1px solid #333}
+#modi{display:flex;gap:2px;padding:3px;background:#000;border-bottom:1px solid var(--frame)}
+#modi span{flex:1;text-align:center;background:var(--gray2);color:#fff;font-size:13px;line-height:20px;cursor:pointer;user-select:none}
+#modi span.on{background:var(--sel)}
+body:not(.mo-oel) .m-oel,body:not(.mo-wetter) .m-wetter,body:not(.mo-anbau) .m-anbau{display:none}
+#panel .row.klk{cursor:pointer}#panel .row.klk:hover{background:#0f2440}
+#panel .sub{color:var(--mute);font-size:11px;margin-left:4px}
+#quelle{position:absolute;right:4px;bottom:2px;font-size:8px;color:#8a8a8a;z-index:5;pointer-events:none}
+#laden{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--amber);font-size:15px;z-index:20;background:#000}
+#menu{position:absolute;top:22px;left:0;width:210px;background:#000;border:1px solid var(--frame);display:none;z-index:30}
+#menu div{padding:4px 8px;color:#fff;font-size:13px}
+#menu div:hover{background:var(--sel)}
+.maplibregl-ctrl-attrib{display:none}
+.maplibregl-ctrl-top-left{top:4px;left:4px}
+.maplibregl-ctrl-group{background:#3a3a3a!important;border-radius:0!important;box-shadow:none!important}
+.maplibregl-ctrl-group button{width:13px!important;height:13px!important;border-color:#000!important}
+.maplibregl-ctrl-group button span{filter:invert(1);background-size:13px!important}
+.maplibregl-ctrl.maplibregl-ctrl-group{margin:0!important}
+@media (max-width:700px){#search{flex:1;font-size:15px}#actions{flex:0 0 80px;font-size:15px}#title{display:none}#mc-title{width:110px;font-size:13px}#panel{width:100%}.tab{font-size:13px}#quelle{display:none}}
+</style>
+<style>::-webkit-scrollbar{width:9px;height:9px;background:#0a0a0a}::-webkit-scrollbar-thumb{background:#3a3a3a;border:2px solid #0a0a0a}::-webkit-scrollbar-thumb:hover{background:#ffa028}::-webkit-scrollbar-corner,::-webkit-scrollbar-track{background:#0a0a0a}</style></head>
+<body>
+<div id="top">
+  <input id="search" placeholder="<Search>" list="orte" autocomplete="off">
+  <datalist id="orte"></datalist>
+  <div id="actions">Actions <span class="car">▼</span>
+    <div id="menu">
+      <div data-a="welt">Weltansicht</div>
+      <div data-a="usa">Corn Belt (USA)</div>
+      <div data-a="bra">Brasilien</div>
+      <div data-a="arg">Argentinien</div>
+      <div data-a="ukr">Ukraine / Schwarzmeer</div>
+      <div data-a="lp">◂ Launchpad (Terminal)</div>
+      <div data-a="m-oel">▸ Modus Öl</div>
+      <div data-a="m-wetter">▸ Modus Wetter</div>
+      <div data-a="m-anbau">▸ Modus Anbau</div>
+      <div data-a="cushing">Cushing, OK (Tanks)</div>
+      <div data-a="golf">Persischer Golf</div>
+      <div data-a="ara">Rotterdam / ARA</div>
+      <div data-a="png">Karte als PNG speichern</div>
+    </div>
+  </div>
+  <div id="title">Crop Map</div>
+</div>
+<div id="bar2">
+  <span class="tab on" data-t="map">Map</span><span class="tab" data-t="table">Table</span><span class="tab" data-t="info">Info</span>
+  <span id="spacer"></span>
+  <span id="mc-toggle">«</span><span id="mc-title">Map Content</span>
+</div>
+<div id="main">
+  <div id="map"></div>
+  <div id="info"><span class="x">✕</span><div id="infoc"></div></div>
+  <div id="legend"></div>
+  <div id="panel" class="zu">
+    <div id="modi"><span data-m="oel">Öl</span><span data-m="wetter">Wetter</span><span data-m="anbau">Anbau</span></div>
+    <div class="m-oel"><div id="oelc"></div></div>
+    <div class="m-anbau"><h4>Kulturen</h4><div id="layers"></div></div>
+    <div class="m-wetter"><h4>Wetter (NASA POWER)</h4>
+    <label><input type="checkbox" id="wan"> Wetter-Heatmap</label>
+    <div id="wvars"></div>
+    <label><input type="checkbox" id="wanom"> Abweichung zu 1991–2020</label>
+    <div class="blk"><div style="display:flex">Jahr<span class="val" id="wjv"></span></div>
+      <input id="wj" type="range" min="1990" max="2025" step="1" value="2012"></div>
+    <div class="blk"><div style="display:flex">Monat<span class="val" id="wmv"></span></div>
+      <input id="wm" type="range" min="1" max="12" step="1" value="7"></div>
+    <div class="row" id="wplay" style="cursor:pointer">▶ Jahre abspielen<span class="val" id="wstat" style="color:var(--mute)"></span></div></div>
+    <h4>Darstellung</h4><div class="m-anbau">
+    <div class="blk"><div style="display:flex">Mindestfläche<span class="val"><span id="minv"></span> ha</span></div>
+      <input id="minha" type="range" min="0" max="3" step="0.05" value="1.7"></div>
+    <div class="blk"><div style="display:flex">Zellgröße<span class="val" id="radv"></span></div>
+      <input id="rad" type="range" min="0.4" max="2" step="0.1" value="1"></div></div>
+    <label><input type="checkbox" id="labels" checked> Ländernamen</label>
+    <label><input type="checkbox" id="grid" checked> Gradnetz</label>
+    <div class="m-anbau"><h4>Weltfläche 2020</h4><div id="summen"></div>
+    <h4>Hinweis</h4>
+    <div class="note">Klick auf eine Zelle: Land, Region, Bezirk, Fläche je Kultur, Saat- und Reifezeit. Zelle ≈ 9 × 9 km.</div></div>
+  </div>
+  <div id="tablev">
+    <div id="tbar">Ebene <select id="tlevel"><option value="ADM0_NAME">Land</option><option value="ADM1_NAME" selected>Region</option><option value="ADM2_NAME">Bezirk</option></select>
+      <span style="color:var(--mute)">Klick auf Zeile = auf der Karte zeigen · Klick auf Spalte = sortieren</span></div>
+    <table><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+  </div>
+  <div id="quelle">IFPRI MapSPAM 2020, GGCMI Crop Calendar, CARTO, OpenStreetMap</div>
+  <div id="laden">Lade 566.000 Anbauzellen …</div>
+</div>
+<script src="data.js"></script>
+<script src="oel.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/deck.gl@9.0.38/dist.min.js"></script>
+<script>
+const A = window.AGDATA;
+const dec = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+const N = A.n, X = dec(A.x, Float32Array), Y = dec(A.y, Float32Array);
+const HA = {}; for (const k of A.kulturen) HA[k] = dec(A.ha[k], Float32Array);
+const ADM = {}; for (const [c, [names, s, t]] of Object.entries(A.adm)) ADM[c] = { names, codes: dec(s, t === "uint16" ? Uint16Array : Uint32Array) };
+const CAL = {}; for (const [k, [p, m]] of Object.entries(A.cal)) CAL[k] = { p: dec(p, Uint16Array), m: dec(m, Uint16Array) };
+
+const K = {
+  mais:      { name: "Mais",      ramp: [[60, 50, 0], [255, 210, 40], [255, 255, 170]] },
+  soja:      { name: "Soja",      ramp: [[0, 60, 80], [0, 200, 230], [190, 255, 255]] },
+  weizen:    { name: "Weizen",    ramp: [[70, 30, 0], [255, 140, 30], [255, 220, 170]] },
+  baumwolle: { name: "Baumwolle", ramp: [[60, 0, 50], [235, 80, 200], [255, 210, 245]] },
+};
+const AN = { mais: true, soja: true, weizen: false, baumwolle: false };
+let MIN = 50, RAD = 1;
+const MAXHA = 8600;  // 5' cell ≈ 8.600 ha
+const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+function farbe(k, ha) {
+  const t = Math.max(0, Math.min(1, Math.log(ha / 20) / Math.log(MAXHA * 0.7 / 20)));
+  const r = K[k].ramp, c = t < .6 ? lerp(r[0], r[1], t / .6) : lerp(r[1], r[2], (t - .6) / .4);
+  return [...c, Math.round(60 + 195 * t)];
+}
+const fmt = n => Math.round(n).toLocaleString("de-DE");
+const tag = d => { if (!d) return "–"; const dt = new Date(Date.UTC(2021, 0, d)); return dt.toLocaleDateString("de-DE", { day: "2-digit", month: "short" }); };
+
+function idx(k) { const h = HA[k], o = []; for (let i = 0; i < N; i++) if (h[i] >= MIN) o.push(i); return o; }
+function layer(k) {
+  const h = HA[k];
+  const d = (5 / 60) / 2 * RAD;  // halbe Zellbreite (5 Bogenminuten)
+  return new deck.SolidPolygonLayer({
+    id: k, data: idx(k), visible: AN[k], pickable: true,
+    getPolygon: i => [[X[i] - d, Y[i] - d], [X[i] + d, Y[i] - d], [X[i] + d, Y[i] + d], [X[i] - d, Y[i] + d]],
+    getFillColor: i => farbe(k, h[i]), opacity: W.an ? 0.3 : 1,
+    updateTriggers: { getPolygon: RAD }, parameters: { depthTest: false }, beforeId: "waterway_label",
+  });
+}
+const map = new maplibregl.Map({
+  container: "map", style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+  center: [12, 18], zoom: 1.7, minZoom: 1, maxZoom: 17, renderWorldCopies: false, attributionControl: false,
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+const ov = new deck.MapboxOverlay({ interleaved: true, layers: [], onClick: klick, getCursor: ({ isHovering }) => isHovering ? "pointer" : "grab" });
+map.addControl(ov);
+// ---------- Wetter-Heatmap (NASA POWER, Monatswerte je ~50-km-Zelle) ----------
+const MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+const W = { an: false, v: "hitze", anom: false, j: 2012, m: 7, meta: null, cells: null, data: {}, clim: {}, key: null };
+const RAMP_W = [[12, 28, 70], [0, 150, 210], [0, 220, 220], [245, 230, 80], [245, 140, 30], [220, 40, 30]];
+const RAMP_A = [[40, 110, 255], [0, 200, 255], [20, 30, 45], [255, 200, 40], [255, 50, 30]];
+const rampe = (R, t) => { t = Math.max(0, Math.min(1, t)) * (R.length - 1); const i = Math.min(R.length - 2, Math.floor(t)); return lerp(R[i], R[i + 1], t - i); };
+const holeBin = async (n, T) => new T(await (await fetch("wetter/" + n, { cache: "no-cache" })).arrayBuffer());
+async function wetterLaden() {
+  if (!W.meta) {
+    W.meta = await (await fetch("wetter/meta.json", { cache: "no-cache" })).json();
+    W.cells = await holeBin("cells.bin", Float32Array);
+    W.key = new Map(); for (let i = 0; i < W.meta.n; i++) W.key.set(Math.round(W.cells[2 * i] * 2) + "," + Math.round(W.cells[2 * i + 1] * 1.6), i);
+    document.getElementById("wvars").innerHTML = Object.entries(W.meta.vars).map(([k, v]) => `<label><input type="radio" name="wv" value="${k}" ${k === W.v ? "checked" : ""}> ${v.titel}</label>`).join("");
+    document.querySelectorAll("#wvars input").forEach(r => r.onchange = async () => { W.v = r.value; await wetterLaden(); render(); legende(); });
+    document.getElementById("wstat").textContent = `${fmt(W.meta.n)} Zellen`;
+  }
+  if (!W.data[W.v]) { W.data[W.v] = await holeBin(W.v + ".bin", Uint8Array); W.clim[W.v] = await holeBin(W.v + "_clim.bin", Float32Array); }
+}
+function wert(i, j = W.j, m = W.m, v = W.v) {
+  const M = W.meta.vars[v], n = W.meta.n, q = W.data[v][((j - W.meta.jahre[0]) * 12 + (m - 1)) * n + i];
+  return q === 255 ? NaN : M.lo + q * M.scale;
+}
+function wetterLayer() {
+  if (!W.an || !W.meta || !W.data[W.v]) return null;
+  const M = W.meta.vars[W.v], n = W.meta.n, C = W.cells, clim = W.clim[W.v], span = (M.hi - M.lo) * 0.25;
+  const ids = []; for (let i = 0; i < n; i++) if (!isNaN(wert(i))) ids.push(i);
+  return new deck.SolidPolygonLayer({
+    id: "wetter", data: ids, pickable: true, beforeId: "waterway_label",
+    getPolygon: i => { const y = C[2 * i], x = C[2 * i + 1]; return [[x - .3125, y - .25], [x + .3125, y - .25], [x + .3125, y + .25], [x - .3125, y + .25]]; },
+    getFillColor: i => { const w = wert(i); const c = W.anom ? rampe(RAMP_A, ((w - clim[(W.m - 1) * n + i]) / span + 1) / 2) : rampe(RAMP_W, (w - M.lo) / (M.hi - M.lo)); return [...c, 215]; },
+    updateTriggers: { getFillColor: [W.v, W.j, W.m, W.anom] }, parameters: { depthTest: false },
+  });
+}
+function wetterInfo(lon, lat) {
+  if (!W.an || !W.meta || !W.data[W.v]) return "";
+  const i = W.key.get(Math.round(Math.floor((lat + 90.25) / 0.5) * 0.5 * 2 - 180) + "," + Math.round((Math.floor((lon + 180.3125) / 0.625) * 0.625 - 180) * 1.6));
+  if (i === undefined) return `<div style="margin-top:6px;color:var(--mute)">Für diese Stelle noch keine Wetterdaten geladen.</div>`;
+  const M = W.meta.vars[W.v], n = W.meta.n, c = W.clim[W.v][(W.m - 1) * n + i], w = wert(i), J = W.meta.jahre;
+  const serie = []; for (let j = J[0]; j <= J[1]; j++) serie.push(wert(i, j));
+  const lo = Math.min(...serie.filter(isFinite), c), hi = Math.max(...serie.filter(isFinite), c), H = 46, BW = 6;
+  const bars = serie.map((s, k) => { if (!isFinite(s)) return ""; const h = Math.max(1, (s - lo) / (hi - lo || 1) * H); const on = J[0] + k === W.j; return `<rect x="${k * BW}" y="${H - h}" width="${BW - 1}" height="${h}" fill="${on ? "#f8a51c" : s > c ? "#e0603a" : "#2aa7d8"}"/>`; }).join("");
+  const cy = H - (c - lo) / (hi - lo || 1) * H;
+  const d = (x, k = 1) => isFinite(x) ? x.toFixed(k).replace(".", ",") : "–";
+  return `<div style="margin-top:8px;border-top:1px solid #2a2a2a;padding-top:6px"><div class="h" style="font-size:12px">${M.titel} · ${MON[W.m - 1]} ${W.j}</div>
+    <table><tr><td>Wert</td><td>${d(w)} ${M.einheit}</td></tr><tr><td>Mittel 1991–2020</td><td>${d(c)} ${M.einheit}</td></tr><tr><td>Abweichung</td><td style="color:${w > c ? "#ff7a50" : "#4cc3ff"}">${w > c ? "+" : ""}${d(w - c)} ${M.einheit}</td></tr></table>
+    <div id="spark"><svg width="${serie.length * BW}" height="${H + 2}" style="display:block;background:#050a10"><line x1="0" x2="${serie.length * BW}" y1="${cy}" y2="${cy}" stroke="#777" stroke-dasharray="2 2"/>${bars}</svg>
+    <div class="t"><span>${J[0]}</span><span>${MON[W.m - 1]} je Jahr · Linie = Mittel</span><span>${J[1]}</span></div></div></div>`;
+}
+let LETZT = null;
+const render = () => ov.setProps({ layers: [wetterLayer(), ...oelLayer(), ...(MODE === "anbau" ? ["weizen", "baumwolle", "soja", "mais"].map(layer) : [])].filter(Boolean) });
+
+function naechsteZelle(lon, lat) {  // nächste Anbauzelle zum Klickpunkt
+  let best = -1, bd = 0.02; for (let i = 0; i < N; i++) { const dx = X[i] - lon, dy = Y[i] - lat; if (Math.abs(dx) < .15 && Math.abs(dy) < .15) { const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } } } return best;
+}
+function klick(p) {
+  if (!p || !p.coordinate) return;
+  LETZT = p.coordinate;
+  if (p.layer && p.layer.id.startsWith("oel")) return oelKlick(p);
+  if (MODE === "oel") return;
+  let i = p.layer && p.layer.id !== "wetter" && MODE === "anbau" && p.object != null ? p.object : naechsteZelle(...p.coordinate);
+  if (i < 0) {
+    const wi = wetterInfo(...p.coordinate); if (!wi) return;
+    document.getElementById("infoc").innerHTML = `<div class="h">${p.coordinate[1].toFixed(2)}°, ${p.coordinate[0].toFixed(2)}°</div>` + wi;
+    document.getElementById("info").style.display = "block"; return;
+  }
+  const a = c => ADM[c].names[ADM[c].codes[i]] || "–";
+  let rows = A.kulturen.map(k => `<tr><td><span style="display:inline-block;width:9px;height:9px;background:rgb(${K[k].ramp[1]})"></span> ${K[k].name}</td><td>${fmt(HA[k][i])} ha</td><td>${HA[k][i] > 0 ? tag(CAL[k].p[i]) + " → " + tag(CAL[k].m[i]) : ""}</td></tr>`).join("");
+  document.getElementById("infoc").innerHTML = `<div class="h">${a("ADM0_NAME")}</div>
+    <div>${a("ADM1_NAME")} · ${a("ADM2_NAME")}</div>
+    <div style="color:var(--mute);font-size:11px;margin:2px 0 6px">${Y[i].toFixed(3)}°, ${X[i].toFixed(3)}° · Zelle ≈ 9 × 9 km</div>
+    <table><tr><td style="color:var(--mute)">Kultur</td><td style="color:var(--mute)">Erntefläche</td><td style="color:var(--mute)">Saat → Reife</td></tr>${rows}</table>` + wetterInfo(X[i], Y[i]);
+  document.getElementById("info").style.display = "block";
+}
+document.querySelector("#info .x").onclick = () => document.getElementById("info").style.display = "none";
+
+function legende() {
+  if (MODE === "oel") { document.getElementById("legend").innerHTML = `<div class="l">${{ p: "Förderung", c: "Verbrauch", n: "Netto Export/Import" }[OK.sicht]} ${OE.jahr}</div><div style="font-size:10px">Kreisfläche ∝ Mio b/d</div><div class="l">Engpass · Hub</div><div style="font-size:10px"><span style="color:#ff6060">◯</span> Durchfluss · <span style="color:#0ee">●</span> Lagerzentrum</div>`; return; }
+  let wl = "";
+  if (W.an && W.meta) {
+    const M = W.meta.vars[W.v], R = W.anom ? RAMP_A : RAMP_W, span = (M.hi - M.lo) * 0.25, d = x => (+x.toFixed(1)).toLocaleString("de-DE");
+    wl = `<div class="l">${M.titel} · ${MON[W.m - 1]} ${W.j}${W.anom ? " (Abw.)" : ""}</div><div class="ramp" style="background:linear-gradient(90deg,${R.map(c => `rgb(${c})`).join(",")})"></div><div class="ax"><span>${W.anom ? "−" + d(span) : d(M.lo)} ${M.einheit}</span><span>${W.anom ? "+" + d(span) : d(M.hi)} ${M.einheit}</span></div>`;
+  }
+  document.getElementById("legend").innerHTML = wl + A.kulturen.filter(k => AN[k] && MODE === "anbau").map(k => {
+    const r = K[k].ramp;
+    return `<div class="l">${K[k].name}</div><div class="ramp" style="background:linear-gradient(90deg,rgb(${r[0]}),rgb(${r[1]}) 60%,rgb(${r[2]}))"></div><div class="ax"><span>${fmt(MIN)} ha</span><span>${fmt(MAXHA)} ha</span></div>`;
+  }).join("") || (wl ? "" : '<div style="color:#888">keine Ebene gewählt</div>');
+}
+// Wetter-Bedienung
+const wj = document.getElementById("wj"), wm = document.getElementById("wm");
+const wTexte = () => { document.getElementById("wjv").textContent = W.j; document.getElementById("wmv").textContent = MON[W.m - 1]; };
+const wNeu = () => { wTexte(); render(); legende(); if (LETZT && document.getElementById("info").style.display === "block") klick({ coordinate: LETZT }); };
+document.getElementById("wan").onchange = async e => {
+  W.an = e.target.checked;
+  if (W.an) { try { await wetterLaden(); } catch (err) { document.getElementById("wstat").textContent = "keine Wetterdaten"; W.an = false; e.target.checked = false; } }
+  render(); legende();
+};
+document.getElementById("wanom").onchange = e => { W.anom = e.target.checked; wNeu(); };
+wj.oninput = () => { W.j = +wj.value; wNeu(); };
+wm.oninput = () => { W.m = +wm.value; wNeu(); };
+let spiel = null;
+document.getElementById("wplay").onclick = async () => {
+  const b = document.getElementById("wplay");
+  if (spiel) { clearInterval(spiel); spiel = null; b.firstChild.textContent = "▶ Jahre abspielen"; return; }
+  if (!W.an) { document.getElementById("wan").checked = true; W.an = true; await wetterLaden(); }
+  b.firstChild.textContent = "■ Stopp ";
+  spiel = setInterval(() => { W.j = W.j >= 2025 ? 1990 : W.j + 1; wj.value = W.j; wNeu(); }, 700);
+};
+wTexte();
+document.getElementById("layers").innerHTML = A.kulturen.map(k => `<label><input type="checkbox" data-k="${k}" ${AN[k] ? "checked" : ""}><span class="sw" style="background:rgb(${K[k].ramp[1]})"></span>${K[k].name}</label>`).join("");
+document.querySelectorAll("#layers input").forEach(c => c.onchange = () => { AN[c.dataset.k] = c.checked; render(); legende(); });
+document.getElementById("summen").innerHTML = A.kulturen.map(k => `<div class="row"><span class="sw" style="background:rgb(${K[k].ramp[1]})"></span>${K[k].name}<span class="val">${(A.summe[k] / 1e6).toFixed(1).replace(".", ",")} Mio ha</span></div>`).join("");
+document.getElementById("grid").onchange = e => gitter(e.target.checked);
+const minEl = document.getElementById("minha"), radEl = document.getElementById("rad");
+const setMin = () => { MIN = Math.round(Math.pow(10, +minEl.value)); document.getElementById("minv").textContent = fmt(MIN); };
+minEl.oninput = () => { setMin(); render(); legende(); };
+radEl.oninput = () => { RAD = +radEl.value; document.getElementById("radv").textContent = RAD.toFixed(1).replace(".", ",") + "×"; render(); };
+document.getElementById("labels").onchange = e => { for (const l of map.getStyle().layers) if (l.type === "symbol") map.setLayoutProperty(l.id, "visibility", e.target.checked ? "visible" : "none"); };
+const panelUm = () => { const p = document.getElementById("panel"); p.classList.toggle("zu"); document.getElementById("mc-toggle").textContent = p.classList.contains("zu") ? "«" : "»"; };
+document.getElementById("mc-toggle").onclick = panelUm; document.getElementById("mc-title").onclick = panelUm;
+function kartenstil() {
+  const hide = /^(landcover|park_|landuse|waterway|aeroway|tunnel_|road_|bridge_|rail|building|poi_|roadname|housenumber|watername_|place_(hamlet|suburbs|villages|town|continent)|water_shadow|boundary_county)/;
+  for (const l of map.getStyle().layers) {
+    if (hide.test(l.id)) map.setLayoutProperty(l.id, "visibility", "none");
+  }
+  map.setPaintProperty("background", "background-color", "#000");
+  map.setPaintProperty("water", "fill-color", "#17283a");
+  map.setPaintProperty("boundary_country_outline", "line-color", "#000");
+  map.setPaintProperty("boundary_country_inner", "line-color", "#4b4b4b");
+  map.setPaintProperty("boundary_country_inner", "line-width", 0.6);
+  map.setPaintProperty("boundary_state", "line-color", "#2a2a2a");
+  map.setLayerZoomRange("boundary_state", 4, 24);
+  for (const id of ["place_country_1", "place_country_2", "place_state", "place_city_r6", "place_city_r5", "place_city_dot_r7", "place_city_dot_r4", "place_city_dot_r2", "place_city_dot_z7", "place_capital_dot_z7"]) {
+    if (!map.getLayer(id)) continue;
+    map.setPaintProperty(id, "text-color", id.startsWith("place_country") ? "#ffffff" : "#bdbdbd");
+    map.setPaintProperty(id, "text-halo-color", "#000"); map.setPaintProperty(id, "text-halo-width", 1);
+    map.setLayoutProperty(id, "text-transform", "none");
+    map.setLayoutProperty(id, "text-size", id.startsWith("place_country") ? ["interpolate", ["linear"], ["zoom"], 1, 8, 4, 11, 7, 14] : ["interpolate", ["linear"], ["zoom"], 4, 9, 10, 13]);
+    if (id.startsWith("place_country")) { map.setLayerZoomRange(id, 0, 24); map.setFilter(id, null); }
+    else if (id === "place_state") map.setLayerZoomRange(id, 4, 24);
+    else if (!id.startsWith("place_country")) map.setLayerZoomRange(id, 6, 24);
+  }
+  // Quadratraster nur auf dem Meer (wie die Vorlage): Kachelmuster als Füllung der Wasserflächen
+  const P = 30, c = document.createElement("canvas"); c.width = c.height = P;
+  const g = c.getContext("2d"); g.fillStyle = "#17283a"; g.fillRect(0, 0, P, P);
+  g.fillStyle = "#22364c"; g.fillRect(0, 0, P, 1); g.fillRect(0, 0, 1, P);
+  map.addImage("gitter", g.getImageData(0, 0, P, P));
+  map.setPaintProperty("water", "fill-pattern", "gitter");
+}
+const gitter = an => map.setPaintProperty("water", "fill-pattern", an ? "gitter" : undefined);
+
+// Regionen (für Suche + Tabelle)
+function regionen(level) {
+  const m = new Map(), c = ADM[level].codes, c0 = ADM.ADM0_NAME.codes;
+  for (let i = 0; i < N; i++) {
+    const key = c[i] + "|" + c0[i]; let r = m.get(key);
+    if (!r) { r = { name: ADM[level].names[c[i]], land: ADM.ADM0_NAME.names[c0[i]], ha: { mais: 0, soja: 0, weizen: 0, baumwolle: 0 }, sx: 0, sy: 0, w: 0, x0: 180, x1: -180, y0: 90, y1: -90 }; m.set(key, r); }
+    let w = 0; for (const k of A.kulturen) { r.ha[k] += HA[k][i]; w += HA[k][i]; }
+    r.sx += X[i] * w; r.sy += Y[i] * w; r.w += w;
+    r.x0 = Math.min(r.x0, X[i]); r.x1 = Math.max(r.x1, X[i]); r.y0 = Math.min(r.y0, Y[i]); r.y1 = Math.max(r.y1, Y[i]);
+  }
+  return [...m.values()].filter(r => r.name);
+}
+const fly = r => map.fitBounds([[r.x0 - .3, r.y0 - .3], [r.x1 + .3, r.y1 + .3]], { duration: 1200, maxZoom: 9 });
+let REG = {}, sortK = "mais", sortAsc = false;
+function tabelle() {
+  const lv = document.getElementById("tlevel").value; REG[lv] ??= regionen(lv);
+  const rows = [...REG[lv]].sort((a, b) => { const va = sortK === "name" ? a.name : a.ha[sortK], vb = sortK === "name" ? b.name : b.ha[sortK]; return (va > vb ? 1 : va < vb ? -1 : 0) * (sortAsc ? 1 : -1); }).slice(0, 500);
+  document.getElementById("thead").innerHTML = `<tr><th data-s="name">${lv === "ADM0_NAME" ? "Land" : "Region"}</th><th>Land</th>${A.kulturen.map(k => `<th data-s="${k}">${K[k].name} (ha)</th>`).join("")}</tr>`;
+  document.getElementById("tbody").innerHTML = rows.map((r, j) => `<tr data-j="${j}"><td>${r.name}</td><td style="color:var(--mute)">${r.land}</td>${A.kulturen.map(k => `<td>${fmt(r.ha[k])}</td>`).join("")}</tr>`).join("");
+  document.querySelectorAll("#thead th[data-s]").forEach(th => th.onclick = () => { sortAsc = sortK === th.dataset.s ? !sortAsc : false; sortK = th.dataset.s; tabelle(); });
+  document.querySelectorAll("#tbody tr").forEach(tr => tr.onclick = () => { zeige("map"); fly(rows[+tr.dataset.j]); });
+}
+document.getElementById("tlevel").onchange = tabelle;
+function zeige(t) {
+  document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.t === t));
+  document.getElementById("tablev").style.display = t === "table" ? "block" : "none";
+  if (t === "table") { if (MODE === "oel") oelTabelle(); else { document.getElementById("tbar").style.display = "flex"; tabelle(); } }
+  if (t === "info" && MODE === "oel") { document.getElementById("infoc").innerHTML = `<div class="h">Crude Oil Monitor</div><div>Wochendaten: EIA (Cushing, US-Bestände, Förderung, Handel, Raffinerien). Länder: Energy Institute Statistical Review via Our World in Data, umgerechnet mit 1 bbl ≈ 1,628 MWh. Engpässe: EIA, gerundet. Tanks: OSM, Kapazität aus Durchmesser × 14,6 m. Betreiber: EIA-Terminals + OSM-Grundstücke.</div>`; document.getElementById("info").style.display = "block"; return; }
+  if (t === "info") { document.getElementById("infoc").innerHTML = `<div class="h">Über diese Karte</div><div>Erntefläche 2020 je ~9-km-Zelle (IFPRI MapSPAM 2020 v2r2), ${fmt(N)} Zellen mit mindestens ${A.minHa} ha. Saat- und Reifetermine aus dem GGCMI-Phase-3-Kalender (Regenfeldbau, 0,5°). Weizen = Winterweizen-Kalender.</div>`; document.getElementById("info").style.display = "block"; }
+}
+document.querySelectorAll(".tab").forEach(e => e.onclick = () => zeige(e.dataset.t));
+// Suche
+const SUCH = new Map();
+function suchliste() {
+  for (const lv of ["ADM0_NAME", "ADM1_NAME"]) { REG[lv] ??= regionen(lv); for (const r of REG[lv]) SUCH.set(lv === "ADM0_NAME" ? r.name : `${r.name} (${r.land})`, r); }
+  document.getElementById("orte").innerHTML = ["Öl", "Wetter", "Anbau", "Cushing (Öl-Tanks)", ...OE.laender.map(l => l.name)].map(x => `<option value="${x}">`).join("") + [...SUCH.keys()].sort().map(s => `<option value="${s.replace(/"/g, "&quot;")}">`).join("");
+}
+document.getElementById("search").addEventListener("change", e => { const v = e.target.value.trim(); if (/^cushing/i.test(v)) return oelModus(true); if (/^(öl|oel|oil|cl|wti|brent|crude|barrel)/i.test(v)) return setMode("oel"); if (/^(wetter|weather|regen|hitze)/i.test(v)) return setMode("wetter"); if (/^(anbau|crop|mais|soja|weizen)/i.test(v)) return setMode("anbau"); const l = MODE === "oel" && OE.laender.find(q => q.name.toLowerCase() === v.toLowerCase()); if (l) { map.flyTo({ center: [l.lon, l.lat], zoom: 4, duration: 1200 }); return landInfo(l); } const r = SUCH.get(e.target.value); if (r) { zeige("map"); fly(r); } });
+// ---------- Modus Öl: Welt (Förderung/Verbrauch), Hubs, Engpässe, USA-Wochendaten, Cushing-Tanks ----------
+const OE = window.OEL, OK = { an: false, korb: {}, sicht: "p", hubs: true, eng: true, tanks: true, land: true };
+const KF = { "MMP/OKE": [255, 120, 40], "PAA": [40, 170, 255], "ENB": [255, 210, 40], "SEMG/ET": [235, 80, 200], "NGL": [120, 230, 120], "BKEP/ENB": [255, 240, 150], "TRP/SOBO (wahrscheinlich)": [0, 220, 220], "EPD": [180, 120, 255], "privat": [150, 150, 150], "unbekannt": [90, 90, 90] };
+for (const k in KF) OK.korb[k] = true;
+const de = (x, k = 0) => x == null || !isFinite(x) ? "–" : (+x).toLocaleString("de-DE", { minimumFractionDigits: k, maximumFractionDigits: k });
+const pm = (x, k = 0) => (x >= 0 ? "+" : "") + de(x, k);
+const tankBbl = t => (t[2] / 2) ** 2 * Math.PI * 14.6 / 0.159;
+// Lagerzentren (Rolle; Kapazitäten nur wo belastbar) und Engpässe (EIA „World Oil Transit Chokepoints“, gerundet, ca. 2023)
+const HUBS = [
+  ["Cushing, OK", -96.76, 35.95, "WTI-Liefer- und Preispunkt (NYMEX), größtes US-Binnenlager"],
+  ["Houston / Gulf Coast", -95.0, 29.7, "US-Raffinerie- und Exportzentrum"],
+  ["Corpus Christi", -97.4, 27.8, "größter US-Rohöl-Exporthafen"],
+  ["Rotterdam / ARA", 4.3, 51.9, "Europas Lager- und Handelshub (Amsterdam–Rotterdam–Antwerpen)"],
+  ["Fujairah", 56.35, 25.15, "Lager-/Bunkerhub außerhalb der Straße von Hormus"],
+  ["Ras Tanura", 50.16, 26.64, "Saudi-Aramco-Hauptexportterminal"],
+  ["Singapur", 103.7, 1.27, "Asiens Handels- und Lagerhub"],
+  ["Ningbo-Zhoushan", 122.1, 29.9, "großer chinesischer Rohöl-Importhafen"],
+  ["Saldanha Bay", 17.95, -33.0, "Lagerhub Südafrika"],
+  ["Primorsk / Ust-Luga", 28.6, 60.35, "russische Ostsee-Exporthäfen"],
+  ["Novorossiysk", 37.8, 44.7, "russischer Schwarzmeer-Export (CPC)"],
+];
+const ENG = [
+  ["Straße von Malakka", 100.4, 2.8, 23.7], ["Straße von Hormus", 56.4, 26.6, 20.9], ["Suezkanal + SUMED", 32.4, 30.5, 8.8],
+  ["Bab el-Mandeb", 43.3, 12.6, 8.6], ["Kap der Guten Hoffnung", 18.5, -34.5, 6.0], ["Dänische Meerengen", 11.0, 55.6, 4.9],
+  ["Bosporus", 29.05, 41.1, 3.4], ["Panamakanal", -79.7, 9.1, 2.3],
+];
+const landWert = l => OK.sicht === "p" ? l.p : OK.sicht === "c" ? l.c : (l.p ?? 0) - (l.c ?? 0);
+function oelLayer() {
+  if (MODE !== "oel" || !OE) return [];
+  const L = [];
+  if (OK.land) L.push(new deck.ScatterplotLayer({ id: "oel-land", data: OE.laender.filter(l => isFinite(landWert(l)) && Math.abs(landWert(l)) > 0.01), pickable: true,
+    radiusUnits: "pixels", getPosition: l => [l.lon, l.lat], getRadius: l => 3 + Math.sqrt(Math.abs(landWert(l))) * 9, stroked: true, lineWidthMinPixels: 1,
+    getFillColor: l => OK.sicht === "n" ? (landWert(l) > 0 ? [60, 200, 110, 150] : [235, 70, 50, 150]) : OK.sicht === "c" ? [40, 170, 255, 140] : [248, 165, 28, 150],
+    getLineColor: [0, 0, 0], updateTriggers: { getRadius: OK.sicht, getFillColor: OK.sicht, data: OK.sicht }, parameters: { depthTest: false } }));
+  if (OK.eng) {
+    L.push(new deck.ScatterplotLayer({ id: "oel-eng", data: ENG, pickable: true, radiusUnits: "pixels", getPosition: e => [e[1], e[2]], getRadius: e => 4 + e[3] * 0.9,
+      getFillColor: [0, 0, 0, 0], stroked: true, getLineColor: [255, 60, 60], lineWidthMinPixels: 2, parameters: { depthTest: false } }));
+    L.push(new deck.TextLayer({ id: "oel-eng-t", data: ENG, getPosition: e => [e[1], e[2]], getText: e => `${e[0]} ${de(e[3], 1)}`, getSize: 11, getColor: [255, 120, 120],
+      getPixelOffset: [0, -18], fontFamily: "Arial", outlineWidth: 2, outlineColor: [0, 0, 0], fontSettings: { sdf: true }, characterSet: "auto" }));
+  }
+  if (OK.hubs) {
+    L.push(new deck.ScatterplotLayer({ id: "oel-hub", data: HUBS, pickable: true, radiusUnits: "pixels", getPosition: h => [h[1], h[2]], getRadius: 5,
+      getFillColor: [0, 230, 230], stroked: true, getLineColor: [0, 0, 0], lineWidthMinPixels: 1, parameters: { depthTest: false } }));
+    L.push(new deck.TextLayer({ id: "oel-hub-t", data: HUBS, getPosition: h => [h[1], h[2]], getText: h => h[0], getSize: 11, getColor: [140, 240, 240],
+      getPixelOffset: [8, 0], getTextAnchor: "start", fontFamily: "Arial", outlineWidth: 2, outlineColor: [0, 0, 0], fontSettings: { sdf: true }, characterSet: "auto" }));
+  }
+  if (OK.tanks) L.push(new deck.ScatterplotLayer({ id: "oel", data: OE.tanks.filter(t => OK.korb[t[3]]), pickable: true, radiusUnits: "meters", stroked: true, lineWidthMinPixels: 1,
+    getPosition: t => [t[0], t[1]], getRadius: t => t[2] / 2, getFillColor: t => [...(KF[t[3]] || [90, 90, 90]), 140], getLineColor: t => KF[t[3]] || [90, 90, 90],
+    updateTriggers: { data: JSON.stringify(OK.korb) }, parameters: { depthTest: false } }));
+  return [...L, ...liveLayer()];
+}
+function spark(serie, w, h, farbe, mark) {
+  const v = serie.map(s => s[1]), lo = Math.min(...v, mark ?? Infinity), hi = Math.max(...v, mark ?? -Infinity), n = v.length;
+  const pts = v.map((y, i) => `${(i / (n - 1) * w).toFixed(1)},${(h - (y - lo) / (hi - lo || 1) * h).toFixed(1)}`).join(" ");
+  const my = mark != null ? h - (mark - lo) / (hi - lo || 1) * h : null;
+  return `<svg width="${w}" height="${h + 2}" style="display:block;background:#050a10">${my != null ? `<line x1="0" x2="${w}" y1="${my}" y2="${my}" stroke="#777" stroke-dasharray="2 2"/>` : ""}<polyline points="${pts}" fill="none" stroke="${farbe}" stroke-width="1.2"/></svg>`;
+}
+const WO = { cushing: ["Cushing-Bestand", "Mio bbl", 1e-3], us_kom: ["US-Rohöl kommerziell", "Mio bbl", 1e-3], spr: ["Strategische Reserve (SPR)", "Mio bbl", 1e-3],
+  foerd: ["US-Förderung", "Mio b/d", 1e-3], imp: ["US-Importe", "Mio b/d", 1e-3], exp: ["US-Exporte", "Mio b/d", 1e-3], raff: ["Raffinerie-Auslastung", "%", 1],
+  benzin: ["Benzinbestand", "Mio bbl", 1e-3], diesel: ["Destillatbestand", "Mio bbl", 1e-3] };
+function chartInfo(titel, serie, einh, f = 1, k = 1) {
+  const s = serie.map(x => [x[0], x[1] * f]), n = s.length, akt = s[n - 1][1], vor = s[n - 2][1], j1 = s[Math.max(0, n - 53)][1];
+  const m5 = s.slice(-260).reduce((a, b) => a + b[1], 0) / Math.min(260, n);
+  const v = s.slice(-260).map(x => x[1]), lo = Math.min(...v), hi = Math.max(...v);
+  document.getElementById("infoc").innerHTML = `<div class="h">${titel}</div>
+    <table><tr><td>Aktuell (${s[n - 1][0]})</td><td>${de(akt, k)} ${einh}</td></tr><tr><td>ggü. Vorwoche</td><td style="color:${akt >= vor ? "#7ee07e" : "#ff7a50"}">${pm(akt - vor, k + 1)} ${einh}</td></tr>
+    <tr><td>ggü. Vorjahr</td><td>${pm(akt - j1, k)} ${einh}</td></tr><tr><td>5-J-Mittel</td><td>${de(m5, k)} ${einh}</td></tr>
+    <tr><td>5-J-Spanne</td><td>${de(lo, k)} – ${de(hi, k)}</td></tr><tr><td>Lage in Spanne</td><td>${de((akt - lo) / (hi - lo || 1) * 100)} %</td></tr></table>
+    <div id="spark">${spark(s, 270, 70, "#f8a51c", m5)}<div class="t"><span>${s[0][0].slice(0, 4)}</span><span>Linie = 5-J-Mittel</span><span>${s[n - 1][0].slice(0, 4)}</span></div></div>`;
+  document.getElementById("info").style.display = "block";
+}
+function oelPanel() {
+  const W_ = OE.woche, last = (k, f) => W_[k][W_[k].length - 1][1] * f, chg = (k, f) => (W_[k][W_[k].length - 1][1] - W_[k][W_[k].length - 2][1]) * f;
+  const wti = OE.wti.at(-1)[1], brent = OE.brent.at(-1)[1], wti1 = OE.wti.at(-6)[1], kap = OE.kap_mbbl, cu = last("cushing", 1);
+  const sum = {}; for (const t of OE.tanks) sum[t[3]] = (sum[t[3]] || 0) + tankBbl(t);
+  const tick = { "MMP/OKE": "OKE", "PAA": "PAA", "ENB": "ENB", "SEMG/ET": "ET", "NGL": "NGL", "BKEP/ENB": "ENB", "TRP/SOBO (wahrscheinlich)": "SOBO", "EPD": "EPD" };
+  const kurs = t => { const k = OE.kurse[t]; if (!k) return ""; const a = k.at(-1)[1], b = (k.at(-5) || k[0])[1]; return `<span class="val" style="color:${a >= b ? "#7ee07e" : "#ff7a50"}">${de(a, 2)}</span>`; };
+  const top = [...OE.laender].filter(l => l.p).sort((a, b) => b.p - a.p).slice(0, 8);
+  const welt = OE.laender.reduce((a, l) => a + (l.p || 0), 0);
+  document.getElementById("oelc").innerHTML = `
+    <h4>Live · Jets & Tanker</h4><div id="livec"></div>
+    <h4>Preise</h4>
+    <div class="row klk" data-c="wti">WTI Spot<span class="val" style="color:var(--amber)">${de(wti, 2)} $</span></div>
+    <div class="row klk" data-c="brent">Brent Spot<span class="val">${de(brent, 2)} $</span></div>
+    <div class="row">Brent − WTI<span class="val">${pm(brent - wti, 2)} $</span></div>
+    <div class="row">WTI ggü. Vorwoche<span class="val" style="color:${wti >= wti1 ? "#7ee07e" : "#ff7a50"}">${pm((wti / wti1 - 1) * 100, 1)} %</span></div>
+    <h4>USA wöchentlich (EIA) · ${OE.stand}</h4>
+    ${Object.entries(WO).map(([k, [t, e, f]]) => `<div class="row klk" data-w="${k}">${t}<span class="val">${de(last(k, f), 1)}<span class="sub">${pm(chg(k, f), e === "%" ? 1 : 2)}</span></span></div>`).join("")}
+    <div class="row">Cushing-Füllgrad<span class="val">${de(cu / kap * 100)} %<span class="sub">von ≈${de(kap / 1000)} Mio</span></span></div>
+    <div class="note">Zeile anklicken = Verlauf 10 Jahre. Wert · Änderung zur Vorwoche.</div>
+    <h4>Weltkarte</h4>
+    <label><input type="radio" name="osicht" value="p" ${OK.sicht === "p" ? "checked" : ""}> Förderung ${OE.jahr}</label>
+    <label><input type="radio" name="osicht" value="c" ${OK.sicht === "c" ? "checked" : ""}> Verbrauch ${OE.jahr}</label>
+    <label><input type="radio" name="osicht" value="n" ${OK.sicht === "n" ? "checked" : ""}> Netto (grün Export / rot Import)</label>
+    <label><input type="checkbox" data-t="land" ${OK.land ? "checked" : ""}> Länder-Kreise</label>
+    <label><input type="checkbox" data-t="hubs" ${OK.hubs ? "checked" : ""}><span class="sw" style="background:#00e6e6"></span>Lager-/Handelshubs</label>
+    <label><input type="checkbox" data-t="eng" ${OK.eng ? "checked" : ""}><span class="sw" style="background:#ff3c3c"></span>Engpässe (Mio b/d)</label>
+    <label><input type="checkbox" data-t="tanks" ${OK.tanks ? "checked" : ""}> Cushing-Tanks</label>
+    <h4>Top-Förderländer ${OE.jahr} (Mio b/d)</h4>
+    ${top.map(l => `<div class="row klk" data-l="${l.iso}">${l.name}<span class="val">${de(l.p, 1)}<span class="sub">${de(l.p / welt * 100)} %</span></span></div>`).join("")}
+    <h4>Cushing-Betreiber · Kurs</h4>
+    ${Object.keys(KF).map(k => `<label><input type="checkbox" data-o="${k}" ${OK.korb[k] ? "checked" : ""}><span class="sw" style="background:rgb(${KF[k]})"></span>${k.replace(" (wahrscheinlich)", "?")} <span class="sub">${de((sum[k] || 0) / 1e6, 1)}M</span>${tick[k] ? kurs(tick[k]) : ""}</label>`).join("")}
+    <div class="row">AMLP (Benchmark)${kurs("AMLP")}</div><div class="row">XLE (Energie)${kurs("XLE")}</div><div class="row">USO (Öl-ETF)${kurs("USO")}</div>`;
+  const c = document.getElementById("oelc");
+  c.querySelectorAll("input[data-o]").forEach(x => x.onchange = () => { OK.korb[x.dataset.o] = x.checked; render(); });
+  c.querySelectorAll("input[data-t]").forEach(x => x.onchange = () => { OK[x.dataset.t] = x.checked; render(); });
+  c.querySelectorAll("input[name=osicht]").forEach(x => x.onchange = () => { OK.sicht = x.value; render(); legende(); });
+  c.querySelectorAll("[data-w]").forEach(x => x.onclick = () => { const [t, e, f] = WO[x.dataset.w]; chartInfo(t, OE.woche[x.dataset.w], e, f); });
+  c.querySelector("[data-c=wti]").onclick = () => chartInfo("WTI Spot (täglich)", OE.wti, "$", 1, 2);
+  c.querySelector("[data-c=brent]").onclick = () => chartInfo("Brent Spot (täglich)", OE.brent, "$", 1, 2);
+  c.querySelectorAll("[data-l]").forEach(x => x.onclick = () => { const l = OE.laender.find(q => q.iso === x.dataset.l); map.flyTo({ center: [l.lon, l.lat], zoom: 4, duration: 1200 }); landInfo(l); });
+}
+function landInfo(l) {
+  const n = l.p != null && l.c != null ? l.p - l.c : null, s = l.serie;
+  document.getElementById("infoc").innerHTML = `<div class="h">${l.name}</div><div style="color:var(--mute);font-size:11px;margin-bottom:6px">Energy Institute via OWID · ${OE.jahr} · in Mio Barrel/Tag (≈)</div>
+    <table><tr><td>Förderung</td><td>${de(l.p, 2)}</td></tr><tr><td>Verbrauch</td><td>${de(l.c, 2)}</td></tr>
+    <tr><td>Netto</td><td style="color:${n > 0 ? "#7ee07e" : "#ff7a50"}">${n == null ? "–" : pm(n, 2) + (n > 0 ? " Export" : " Import")}</td></tr>
+    <tr><td>Förderung vor 10 J.</td><td>${de(l.p10, 2)}${l.p && l.p10 ? ` <span class="sub">(${pm((l.p / l.p10 - 1) * 100)} %)</span>` : ""}</td></tr></table>
+    ${s.length > 2 ? `<div id="spark">${spark(s, 270, 50, "#f8a51c")}<div class="t"><span>${s[0][0]}</span><span>Förderung</span><span>${s.at(-1)[0]}</span></div></div>` : ""}`;
+  document.getElementById("info").style.display = "block";
+}
+function oelKlick(p) {
+  const id = p.layer.id, t = p.object;
+  if (id === "oel-land") return landInfo(t);
+  if (id === "oel-jet") return jetInfo(t);
+  if (id === "oel-tanker") return tankerInfo(t);
+  if (id === "oel-hub") { document.getElementById("infoc").innerHTML = `<div class="h">${t[0]}</div><div>${t[3]}</div>`; document.getElementById("info").style.display = "block"; if (t[0].startsWith("Cushing")) zuCushing(); return; }
+  if (id === "oel-eng") { document.getElementById("infoc").innerHTML = `<div class="h">${t[0]}</div><table><tr><td>Öl-Durchfluss</td><td>≈ ${de(t[3], 1)} Mio b/d</td></tr></table><div class="note" style="padding:4px 0 0">EIA World Oil Transit Chokepoints, gerundet (ca. 2023).</div>`; document.getElementById("info").style.display = "block"; return; }
+  document.getElementById("infoc").innerHTML = `<div class="h">Tank · ${t[3]}</div><div style="color:var(--mute);font-size:11px;margin-bottom:6px">${t[1].toFixed(5)}°, ${t[0].toFixed(5)}°</div>
+    <table><tr><td>Terminal (EIA)</td><td style="font-size:10px">${t[4]}</td></tr><tr><td>Durchmesser</td><td>${de(t[2], 1)} m</td></tr><tr><td>Kapazität (≈14,6 m Höhe)</td><td>${de(tankBbl(t) / 1000)} Tsd bbl</td></tr></table>`;
+  document.getElementById("info").style.display = "block";
+}
+const zuCushing = () => { document.getElementById("info").style.display = "none"; map.stop(); map.jumpTo({ center: [-96.755, 35.955], zoom: 13.3 }); };
+
+// ---------- Live: Firmenjets (adsb.lol + FAA) und Öltanker (aisstream.io) über live_server.py ----------
+const LV = { d: null, jets: true, tanker: true, zonen: true, fehler: null };
+async function liveHolen() {
+  if (MODE !== "oel") return;
+  try { LV.d = await (await fetch("/api/live", { cache: "no-store" })).json(); LV.fehler = null; }
+  catch (e) { LV.fehler = "Live-Server nicht erreichbar (live_server.py starten)"; }
+  livePanel(); render();
+}
+setInterval(liveHolen, 30000);
+const alter = t => t ? (s => s < 90 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`)(Date.now() / 1000 - t) : "–";
+function liveLayer() {
+  if (MODE !== "oel" || !LV.d) return [];
+  const L = [];
+  if (LV.zonen) L.push(new deck.PolygonLayer({ id: "oel-zone", data: LV.d.zonen, getPolygon: z => { const [a, b, c, d] = z.box; return [[a, b], [c, b], [c, d], [a, d]]; },
+    filled: false, stroked: true, getLineColor: [255, 60, 60, 90], lineWidthMinPixels: 1, getDashArray: [3, 3], parameters: { depthTest: false } }));
+  if (LV.tanker && LV.d.tanker.length) L.push(new deck.ScatterplotLayer({ id: "oel-tanker", data: LV.d.tanker, pickable: true, radiusUnits: "pixels", getRadius: 3.5,
+    getPosition: t => [t.lon, t.lat], getFillColor: t => t.liegt ? [255, 150, 30] : [80, 230, 120], stroked: true, getLineColor: [0, 0, 0], lineWidthMinPixels: 1, parameters: { depthTest: false } }));
+  if (LV.jets && LV.d.jets.length) {
+    L.push(new deck.TextLayer({ id: "oel-jet", data: LV.d.jets, pickable: true, getPosition: j => [j.lon, j.lat], getText: () => "✈", getSize: 20, getAngle: j => 90 - (j.kurs ?? 90),
+      getColor: j => j.boden ? [160, 160, 160] : [255, 255, 255], fontFamily: "Arial", outlineWidth: 2, outlineColor: [0, 0, 0], fontSettings: { sdf: true }, characterSet: "auto", parameters: { depthTest: false } }));
+    L.push(new deck.TextLayer({ id: "oel-jet-t", data: LV.d.jets, getPosition: j => [j.lon, j.lat], getText: j => `${j.firma} ${j.kennz}`, getSize: 10, getColor: [255, 230, 150],
+      getPixelOffset: [12, 10], getTextAnchor: "start", fontFamily: "Arial", outlineWidth: 2, outlineColor: [0, 0, 0], fontSettings: { sdf: true }, characterSet: "auto" }));
+  }
+  return L;
+}
+function livePanel() {
+  const el = document.getElementById("livec"); if (!el) return;
+  if (LV.fehler || !LV.d) { el.innerHTML = `<div class="note">${LV.fehler || "lade …"}</div>`; return; }
+  const d = LV.d, zs = [...d.zonen].sort((a, b) => b.n - a.n);
+  el.innerHTML = `
+    <label><input type="checkbox" data-l="jets" ${LV.jets ? "checked" : ""}> ✈ Firmenjets in der Luft<span class="val">${d.jets.length}<span class="sub">/ ${d.jets_bekannt}</span></span></label>
+    ${d.jets.map((j, i) => `<div class="row klk" data-j="${i}"><span style="color:${j.boden ? "#999" : "#fff"}">✈</span>${j.firma} <span class="sub">${j.kennz}</span><span class="val">${j.boden ? "Boden" : de(j.hoehe) + " ft"}</span></div>`).join("")
+      || `<div class="note">gerade keiner sichtbar · Abfrage vor ${alter(d.jets_zeit)}${d.jets_fehler ? " · " + d.jets_fehler : ""}</div>`}
+    <label><input type="checkbox" data-l="tanker" ${LV.tanker ? "checked" : ""}><span class="sw" style="background:#50e678"></span>Öltanker (AIS)<span class="val">${d.tanker.length}</span></label>
+    <label><input type="checkbox" data-l="zonen" ${LV.zonen ? "checked" : ""}> Beobachtungszonen</label>
+    ${d.ais_status === "kein Key" ? `<div class="note">Tanker: kostenlosen Key bei aisstream.io holen und setzen:<br><code>setx AISSTREAM_API_KEY "…"</code><br>danach Server neu starten.</div>` :
+      `<div class="note">AIS: ${d.ais_status} · letzte Meldung vor ${alter(d.ais_zeit)} · Typ (Tanker) kommt erst mit den Stammdaten, kann Minuten dauern</div>
+       ${zs.map(z => `<div class="row klk" data-z="${z.name}">${z.name}<span class="val">${z.n}<span class="sub">${z.liegend} liegend</span></span></div>`).join("")}`}`;
+  el.querySelectorAll("input[data-l]").forEach(x => x.onchange = () => { LV[x.dataset.l] = x.checked; render(); });
+  el.querySelectorAll("[data-j]").forEach(x => x.onclick = () => { const j = d.jets[+x.dataset.j]; map.flyTo({ center: [j.lon, j.lat], zoom: 7, duration: 1200 }); jetInfo(j); });
+  el.querySelectorAll("[data-z]").forEach(x => x.onclick = () => { const z = d.zonen.find(q => q.name === x.dataset.z); map.fitBounds([[z.box[0], z.box[1]], [z.box[2], z.box[3]]], { duration: 1200 }); });
+}
+function jetInfo(j) {
+  document.getElementById("infoc").innerHTML = `<div class="h">✈ ${j.firma} · ${j.kennz}</div><div style="color:var(--mute);font-size:11px;margin-bottom:6px">${j.typ} · Halter laut FAA: ${j.halter}</div>
+    <table><tr><td>Höhe</td><td>${j.boden ? "am Boden" : de(j.hoehe) + " ft"}</td></tr><tr><td>Geschwindigkeit</td><td>${de(j.speed)} kn</td></tr><tr><td>Kurs</td><td>${de(j.kurs)}°</td></tr>
+    <tr><td>Position</td><td>${j.lat.toFixed(3)}°, ${j.lon.toFixed(3)}°</td></tr></table><div class="note" style="padding:4px 0 0">Öffentliche ADS-B-Daten (adsb.lol) + FAA-Register. Nur auf Firmen eingetragene Flugzeuge.</div>`;
+  document.getElementById("info").style.display = "block";
+}
+function tankerInfo(t) {
+  document.getElementById("infoc").innerHTML = `<div class="h">Tanker · ${t.name || t.mmsi}</div>
+    <table><tr><td>MMSI</td><td>${t.mmsi}</td></tr><tr><td>Zone</td><td>${t.zone || "–"}</td></tr><tr><td>Fahrt</td><td>${de(t.sog, 1)} kn${t.liegt ? " (liegt)" : ""}</td></tr>
+    <tr><td>Ziel (Angabe)</td><td>${t.ziel || "–"}</td></tr><tr><td>Tiefgang</td><td>${t.tiefgang ? de(t.tiefgang, 1) + " m" : "–"}</td></tr></table>
+    <div class="note" style="padding:4px 0 0">Hoher Tiefgang = eher beladen.</div>`;
+  document.getElementById("info").style.display = "block";
+}
+// ---------- Modi ----------
+let MODE = "anbau";
+const TITEL = { oel: "Crude Oil Monitor", wetter: "Weather Map", anbau: "Crop Map" };
+function setMode(m) {
+  MODE = m; document.body.className = "mo-" + m;
+  document.querySelectorAll("#modi span").forEach(s => s.classList.toggle("on", s.dataset.m === m));
+  document.getElementById("title").textContent = TITEL[m];
+  document.getElementById("quelle").textContent = m === "oel" ? "EIA, Energy Institute/OWID, OSM, Esri World Imagery, Yahoo" : m === "wetter" ? "NASA POWER, CARTO, OpenStreetMap" : "IFPRI MapSPAM 2020, GGCMI Crop Calendar, CARTO, OpenStreetMap";
+  if (map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", m === "oel" ? "visible" : "none");
+  if (m === "wetter" && !W.an) { document.getElementById("wan").checked = true; document.getElementById("wan").onchange({ target: document.getElementById("wan") }); }
+  if (m !== "wetter" && W.an) { W.an = false; document.getElementById("wan").checked = false; }
+  if (m === "oel") { oelPanel(); liveHolen(); }
+  document.getElementById("info").style.display = "none";
+  if (document.getElementById("panel").classList.contains("zu")) panelUm();
+  if (document.getElementById("tablev").style.display === "block") tabelle();
+  render(); legende();
+}
+document.querySelectorAll("#modi span").forEach(s => s.onclick = () => setMode(s.dataset.m));
+function oelModus(an) { if (an) { setMode("oel"); zuCushing(); } }
+function oelTabelle() {
+  const rows = OE.laender.filter(l => l.p || l.c).map(l => ({ ...l, n: (l.p ?? 0) - (l.c ?? 0), d: l.p && l.p10 ? (l.p / l.p10 - 1) * 100 : null }));
+  const k = ["name", "p", "c", "n", "d"].includes(sortK) ? sortK : "p";
+  rows.sort((a, b) => { const va = a[k] ?? -1e9, vb = b[k] ?? -1e9; return (va > vb ? 1 : va < vb ? -1 : 0) * (sortAsc ? 1 : -1); });
+  document.getElementById("tbar").style.display = "none";
+  document.getElementById("thead").innerHTML = `<tr><th data-s="name">Land</th><th>ISO</th><th data-s="p">Förderung (Mio b/d)</th><th data-s="c">Verbrauch</th><th data-s="n">Netto</th><th data-s="d">Förderung 10 J. %</th></tr>`;
+  document.getElementById("tbody").innerHTML = rows.map((r, j) => `<tr data-j="${j}"><td>${r.name}</td><td style="color:var(--mute)">${r.iso}</td><td>${de(r.p, 2)}</td><td>${de(r.c, 2)}</td><td style="color:${r.n > 0 ? "#7ee07e" : "#ff7a50"}">${pm(r.n, 2)}</td><td>${r.d == null ? "–" : pm(r.d)}</td></tr>`).join("");
+  document.querySelectorAll("#thead th[data-s]").forEach(th => th.onclick = () => { sortAsc = sortK === th.dataset.s ? !sortAsc : false; sortK = th.dataset.s; oelTabelle(); });
+  document.querySelectorAll("#tbody tr").forEach(tr => tr.onclick = () => { const l = rows[+tr.dataset.j]; zeige("map"); map.flyTo({ center: [l.lon, l.lat], zoom: 4, duration: 1200 }); landInfo(l); });
+}
+// Actions
+const act = document.getElementById("actions"), menu = document.getElementById("menu");
+act.onclick = e => { if (e.target === act) menu.style.display = menu.style.display === "block" ? "none" : "block"; };
+const ZIELE = { welt: [[-170, -55], [180, 72]], usa: [[-104, 36], [-80, 49]], bra: [[-62, -34], [-38, -5]], arg: [[-68, -40], [-56, -24]], ukr: [[22, 43], [50, 56]], golf: [[44, 22], [60, 31]], ara: [[2.5, 51.0], [5.5, 52.4]] };
+menu.querySelectorAll("div").forEach(d => d.onclick = () => {
+  menu.style.display = "none";
+  if (d.dataset.a === "png") { map.once("render", () => { const c = document.createElement("canvas"), m = map.getCanvas(), dc = document.querySelector("#map canvas.deck-canvas, #deckgl-overlay"); c.width = m.width; c.height = m.height; const x = c.getContext("2d"); x.drawImage(m, 0, 0); if (dc) x.drawImage(dc, 0, 0, c.width, c.height); const a = document.createElement("a"); a.download = "anbaukarte.png"; a.href = c.toDataURL(); a.click(); }); map.triggerRepaint(); return; }
+  if (d.dataset.a === "lp") return location.href = "terminal.html";
+  if (d.dataset.a.startsWith("m-")) return setMode(d.dataset.a.slice(2));
+  if (d.dataset.a === "cushing") return oelModus(true);
+  map.fitBounds(ZIELE[d.dataset.a], { duration: 1200 });
+});
+setMin(); document.getElementById("radv").textContent = "1,0×";
+map.on("load", () => { kartenstil(); if (!document.body.className) { const q = new URLSearchParams(location.search); setMode(["oel", "wetter", "anbau"].includes(q.get("mode")) ? q.get("mode") : "anbau"); if (q.get("ziel") === "cushing") { OK.land = OK.hubs = OK.eng = false; LV.zonen = false; zuCushing(); map.setMinZoom(12); map.setMaxBounds([[-96.86, 35.88], [-96.64, 36.03]]); document.getElementById("title").textContent = "Cushing, OK · Tank Storage"; oelPanel(); render(); } }
+  map.addSource("sat", { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 18 });
+  map.addLayer({ id: "sat", type: "raster", source: "sat", minzoom: 9, layout: { visibility: MODE === "oel" ? "visible" : "none" } }, "waterway_label"); map.fitBounds([[-168, -56], [178, 76]], { duration: 0 }); render(); legende(); document.getElementById("laden").remove(); setTimeout(suchliste, 50); });
+</script>
+</body>
+</html>
