@@ -598,68 +598,13 @@ function drawGRID4(){const C=cv('GRID4');if(!C)return;const [x,W,H]=C;x.fillStyl
 const rad=Math.PI/180,EXG=[['^GSPC','NYSE',40.71,-74.0],['^IXIC','NASDAQ',37.4,-79],['^GSPTSE','TSX',43.65,-79.38],['^BVSP','B3',-23.55,-46.63],['^MXX','BMV',19.43,-99.13],['^FTSE','LSE',51.5,-0.12],['^GDAXI','XETRA',50.11,8.68],['^FCHI','EURONEXT',48.86,2.35],['FTSEMIB.MI','MILANO',45.46,9.19],['^STOXX50E','STOXX',47.37,8.54],
  ['^N225','TSE',35.68,139.69],['^HSI','HKEX',22.28,114.16],['000001.SS','SSE',31.23,121.47],['^KS11','KRX',37.57,126.98],['^AXJO','ASX',-33.87,151.21],['^BSESN','BSE',19.08,72.88]];
 const SUN=['^AXJO','^N225','^HSI','^BSESN','^GDAXI','^FTSE','^GSPC'];
-let GLR=null,GLD=null,GLON=10,GLAT=22,GLDRAG=0,GLT=0;
-function topoRings(t){const tr=t.transform,arcs=t.arcs.map(a=>{let X=0,Y=0;return a.map(([dx,dy])=>{X+=dx;Y+=dy;return [X*tr.scale[0]+tr.translate[0],Y*tr.scale[1]+tr.translate[1]]})});
- const ring=r=>r.flatMap((i,k)=>{const a=i<0?[...arcs[~i]].reverse():arcs[i];return k?a.slice(1):a}),out=[],o=t.objects.land;
- (o.geometries||[o]).forEach(g=>{if(g.type=='Polygon')g.arcs.forEach(r=>out.push(ring(r)));else if(g.type=='MultiPolygon')g.arcs.forEach(p=>p.forEach(r=>out.push(ring(r))))});return out}
-function landDots(R){const w=720,h=360,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';R.forEach(r=>{x.beginPath();r.forEach(([lo,la],i)=>{const X=(lo+180)*2,Y=(90-la)*2;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
- const d=x.getImageData(0,0,w,h).data,o=[];for(let la=-84;la<=84;la+=1.5){const st=1.5/Math.max(.15,Math.cos(la*rad));for(let lo=-180;lo<180;lo+=st){const i=(Math.floor((90-la)*2)*w+Math.floor((lo+180)*2))*4;if(d[i+3]>128)o.push(v3(lo,la))}}return o}
-function v3(lo,la){lo*=rad;la*=rad;return [Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo)]}
-function grot(v){const a=-GLON*rad,ca=Math.cos(a),sa=Math.sin(a),X=v[0]*ca+v[2]*sa,Z=-v[0]*sa+v[2]*ca,b=GLAT*rad,cb=Math.cos(b),sb=Math.sin(b);return [X,v[1]*cb-Z*sb,v[1]*sb+Z*cb]}
-async function loadGLOBE(){if(!API||!$('#B_GLOBE'))return;try{const t=await (await fetch('/api/x/land')).json();GLR=topoRings(t).map(r=>r.map(p=>v3(p[0],p[1])));GLD=landDots(topoRings(t))}catch(e){}}
-function drawGLOBE(){const C=cv('GLOBE');if(!C)return;const [x,W,H,c]=C;GLT++;
- if(!c.dataset.dr){c.dataset.dr=1;let lx,ly;c.onmousedown=e=>{GLDRAG=1;lx=e.clientX;ly=e.clientY};addEventListener('mouseup',()=>GLDRAG=0);c.onmousemove=e=>{if(!GLDRAG)return;GLON-=(e.clientX-lx)*.4;GLAT=Math.max(-80,Math.min(80,GLAT+(e.clientY-ly)*.4));lx=e.clientX;ly=e.clientY}}
- if(!GLDRAG)GLON+=.12;x.fillStyle='#000';x.fillRect(0,0,W,H);
- for(let i=0;i<120;i++){const sx=(Math.sin(i*91.7)*.5+.5)*W,sy=(Math.sin(i*47.3)*.5+.5)*H;x.fillStyle=`rgba(255,255,255,${.15+.3*((i*37)%10)/10})`;x.fillRect(sx,sy,1,1)}
- const R=Math.min(W*.36,H/2-26),cx=W/2,cy=H/2+4,P=v=>{const r=grot(v);return [cx+r[0]*R,cy-r[1]*R,r[2]]};
- let g=x.createRadialGradient(cx,cy,R*.9,cx,cy,R*1.25);g.addColorStop(0,'rgba(61,123,255,.35)');g.addColorStop(1,'rgba(61,123,255,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.25,0,7);x.fill();
- g=x.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R);g.addColorStop(0,'#16304f');g.addColorStop(1,'#030a14');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
- x.strokeStyle='rgba(120,150,190,.18)';for(let lo=-180;lo<180;lo+=30){x.beginPath();let on=0;for(let la=-90;la<=90;la+=3){const [px,py,z]=P(v3(lo,la));if(z>0){on?x.lineTo(px,py):x.moveTo(px,py);on=1}else on=0}x.stroke()}
- for(let la=-60;la<=60;la+=30){x.beginPath();let on=0;for(let lo=-180;lo<=180;lo+=3){const [px,py,z]=P(v3(lo,la));if(z>0){on?x.lineTo(px,py):x.moveTo(px,py);on=1}else on=0}x.stroke()}
- if(GLD)GLD.forEach(v=>{const [px,py,z]=P(v);if(z>0){x.fillStyle=`rgba(${120+60*z|0},${165+50*z|0},${210+40*z|0},${.25+.6*z})`;x.fillRect(px-.9,py-.9,1.8,1.8)}});
- if(GLR){x.strokeStyle='rgba(170,205,240,.45)';x.lineWidth=.8;GLR.forEach(r=>{x.beginPath();let on=0;r.forEach(v=>{const [px,py,z]=P(v);if(z>0){on?x.lineTo(px,py):x.moveTo(px,py);on=1}else on=0});x.stroke()});x.lineWidth=1}
- // Follow-the-sun Bögen
- const ex=Object.fromEntries(EXG.map(e=>[e[0],e]));for(let k=0;k<SUN.length-1;k++){const a=v3(ex[SUN[k]][3],ex[SUN[k]][2]),b=v3(ex[SUN[k+1]][3],ex[SUN[k+1]][2]),dot=a[0]*b[0]+a[1]*b[1]+a[2]*b[2],om=Math.acos(Math.min(1,dot));
-  const pts=[];for(let i=0;i<=40;i++){const t=i/40,s1=Math.sin((1-t)*om)/Math.sin(om),s2=Math.sin(t*om)/Math.sin(om),h=1+.18*Math.sin(Math.PI*t)*om;pts.push(P([(a[0]*s1+b[0]*s2)*h,(a[1]*s1+b[1]*s2)*h,(a[2]*s1+b[2]*s2)*h]))}
-  x.strokeStyle='rgba(255,160,40,.55)';x.lineWidth=1.3;x.beginPath();let on=0;pts.forEach(([px,py,z])=>{const vis=z>0||Math.hypot(px-cx,py-cy)>R;if(vis){on?x.lineTo(px,py):x.moveTo(px,py);on=1}else on=0});x.stroke();
-  const ph=((GLT*.012+k*.3)%1),q=pts[Math.floor(ph*40)];if(q&&(q[2]>0||Math.hypot(q[0]-cx,q[1]-cy)>R)){x.fillStyle='#ffd84a';x.beginPath();x.arc(q[0],q[1],2.4,0,7);x.fill()}x.lineWidth=1}
- // Börsen-Marker + Label-Boxen
- const lab=[];EXG.forEach(([s,nm,la,lo])=>{const [px,py,z]=P(v3(lo,la));if(z<=0)return;const p=pc(s),op=offen(s),col=p==null?'#888':p>=0?'#25c26e':'#ff433d';
-  if(op){x.strokeStyle=col;x.globalAlpha=.6*(1-(GLT%30)/30);x.beginPath();x.arc(px,py,3+(GLT%30)/3,0,7);x.stroke();x.globalAlpha=1}
-  x.fillStyle=col;x.beginPath();x.arc(px,py,3,0,7);x.fill();lab.push([px,py,nm,p,col,op])});
- x.font='11px Consolas';lab.sort((a,b)=>a[1]-b[1]).forEach(([px,py,nm,p,col,op],i)=>{const t1=nm,t2=p==null?'—':sg(p),w=Math.max(x.measureText(t1).width,x.measureText(t2).width)+10,bx=px+(px>cx?10:-10-w),by=py-24;
-  x.strokeStyle='#555';x.beginPath();x.moveTo(px,py);x.lineTo(bx+(px>cx?0:w),by+13);x.stroke();x.fillStyle='rgba(10,10,10,.85)';x.fillRect(bx,by,w,26);x.strokeStyle=op?'#ffa028':'#444';x.strokeRect(bx+.5,by+.5,w-1,25);
-  x.fillStyle='#e8e8e8';x.textAlign='left';x.fillText(t1,bx+5,by+11);x.fillStyle=col;x.fillText(t2,bx+5,by+22)});
- const no=EXG.filter(e=>offen(e[0])).length;x.fillStyle='#ffa028';x.fillText(`Exchanges open: ${no}/${EXG.length}`,8,16);x.fillStyle='#888';x.fillText('Drag = rotate · Arcs = trading day follows the sun',8,H-8)}
-
 /* --- VPRO 3D Volumen-Wolke (Preis × Tag × Uhrzeit, Farbe = Volumen) --- */
-let VPRAW=[],VPS='NQ=F',VPP=null,VPI=null,VPY=-.7,VPX=.38,VPDRAG=0;
+let VPRAW=[],VPS='NQ=F',VPP=null,VPI=null;
 async function loadVPRO(s){VPS=s||VPS;VPP=null;drawVPRO();if(!API)return;try{const d=(await (await fetch(`/api/hist?s=${encodeURIComponent(VPS)}&r=60d&i=5m`)).json()).d.filter(p=>p[2]>0);VPRAW=d;
  const days=[...new Set(d.map(p=>Math.floor(p[0]/86400)))],di=new Map(days.map((k,i)=>[k,i])),lo=Math.min(...d.map(p=>p[1])),hi=Math.max(...d.map(p=>p[1])),vs=d.map(p=>p[2]).sort((a,b)=>a-b),rk=v=>{let a=0,b=vs.length-1;while(a<b){const m=(a+b)>>1;vs[m]<v?a=m+1:b=m}return a/vs.length};
  VPP=d.map(p=>[di.get(Math.floor(p[0]/86400))/Math.max(1,days.length-1)*2-1,(p[1]-lo)/(hi-lo)*2-1,(p[0]%86400)/86400*2-1,rk(p[2])]).sort((a,b)=>a[3]-b[3]);
  VPI={lo,hi,d0:days[0],d1:days.at(-1),q:[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1].map(k=>vs[Math.min(vs.length-1,Math.floor(k*(vs.length-1)))]),n:d.length}}catch(e){VPP=[]}drawVPRO()}
 const jet=t=>{const c=v=>Math.max(0,Math.min(1,v))*255|0;return `rgb(${c(1.5-Math.abs(4*t-3))},${c(1.5-Math.abs(4*t-2))},${c(1.5-Math.abs(4*t-1))})`};
-function drawVPRO(){const C=cv('VPRO');if(!C)return;const [x,W,H,c]=C;
- if(!c.dataset.dr){c.dataset.dr=1;let lx,ly;c.onmousedown=e=>{VPDRAG=1;lx=e.clientX;ly=e.clientY};addEventListener('mouseup',()=>VPDRAG=0);c.onmousemove=e=>{if(!VPDRAG)return;VPY+=(e.clientX-lx)*.01;VPX=Math.max(-1.4,Math.min(1.4,VPX+(e.clientY-ly)*.01));lx=e.clientX;ly=e.clientY;drawVPRO()}}
- $('#S_VPRO').innerHTML=`<span class="t">${VPS}</span> · 60D × 5-min · VPRO &lt;TICKER&gt;`;x.fillStyle='#000';x.fillRect(0,0,W,H);
- if(!VPP||!VPP.length){x.fillStyle='#888';x.fillText(VPP?'no data':'loading 60 days of 5-min data…',10,20);return}
- if(!VPDRAG)VPY+=.004;const cx=W/2+30,cy=H/2+6,sc=Math.min(W-90,H)*.3,cyw=Math.cos(VPY),syw=Math.sin(VPY),cp=Math.cos(VPX),sp=Math.sin(VPX);
- const P=(X,Y,Z)=>{const x1=X*cyw-Z*syw,z1=X*syw+Z*cyw,y1=Y*cp-z1*sp,z2=Y*sp+z1*cp,k=sc/(1+z2*.22);return [cx+x1*k,cy-y1*k,z2]};
- const cor=[];for(const a of [-1,1])for(const b of [-1,1])for(const d of [-1,1])cor.push([a,b,d]);const E=[];cor.forEach((p,i)=>cor.forEach((q,j)=>{if(j>i&&p.filter((v,k)=>v!=q[k]).length==1)E.push([p,q])}));
- const edge=(p,q,back)=>{const A=P(...p),B=P(...q);x.setLineDash(back?[3,4]:[]);x.strokeStyle=back?'rgba(255,255,255,.5)':'#fff';x.lineWidth=back?1:1.6;x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.stroke();x.setLineDash([]);x.lineWidth=1};
- const dep=e=>(P(...e[0])[2]+P(...e[1])[2])/2;E.filter(e=>dep(e)>.25).forEach(e=>edge(...e,1));
- x.globalCompositeOperation='lighter';VPP.forEach(([X,Y,Z,t])=>{const [px,py]=P(X,Y,Z);x.fillStyle=jet(t);x.globalAlpha=.25+.6*t;x.fillRect(px-.8,py-.8,t>.9?2.4:1.6,t>.9?2.4:1.6)});x.globalAlpha=1;x.globalCompositeOperation='source-over';
- E.filter(e=>dep(e)<=.25).forEach(e=>edge(...e,0));
- // Achsenbeschriftung
- x.font='10px Consolas';x.fillStyle='#ccc';const lb=(X,Y,Z,t)=>{const [px,py]=P(X,Y,Z);x.fillText(t,px+3,py)};
- lb(-1,-1,-1,fmtN(VPI.lo));lb(-1,1,-1,fmtN(VPI.hi));lb(1,-1,-1,new Date(VPI.d1*864e5).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'}));lb(-1,-1.12,-1,new Date(VPI.d0*864e5).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'}));lb(-1,-1,1,'24:00 UTC');
- // Farbskala links
- const bh=H-40,bx=8;for(let i=0;i<bh;i++){x.fillStyle=jet(1-i/bh);x.fillRect(bx,20+i,12,1)}x.fillStyle='#ddd';x.font='10px Consolas';VPI.q.forEach((v,k)=>x.fillText(abbr(v),bx+15,20+bh-k/10*bh+3));x.fillStyle='#ffa028';x.fillText('Vol/5m',bx,14);
- // Achsenkreuz
- const ox=W-60,oy=H-22,ax=[[1,0,0,'#6b7dff','t'],[0,1,0,'#25c26e','$'],[0,0,1,'#ff433d','h']];ax.forEach(([a,b,d,col,t])=>{const x1=a*cyw-d*syw,z1=a*syw+d*cyw,y1=b*cp-z1*sp;x.strokeStyle=col;x.lineWidth=2;x.beginPath();x.moveTo(ox,oy);x.lineTo(ox+x1*18,oy-y1*18);x.stroke();x.fillStyle=col;x.fillText(t,ox+x1*22,oy-y1*22);x.lineWidth=1});
- x.font='11px Consolas';x.fillStyle='#888';x.fillText(`${VPI.n} bars · drag = rotate`,W-190,14)}
-
-let ANI=0;function anim(){if(document.hidden){setTimeout(anim,500);return}try{if($('#B_GLOBE'))drawGLOBE();if($('#B_VPRO')&&!VPDRAG&&VPP)drawVPRO()}catch(e){}setTimeout(()=>requestAnimationFrame(anim),60)}
 
 /* ---------- Funktions-Screens (Vollbild, wie einzelne Terminal-Funktionen) ---------- */
 const FSF={SPRD:['Spread Analysis',[['1) Diff',"SPMODE='Diff';drawSPRD()"],['2) Ratio',"SPMODE='Ratio';drawSPRD()"],['3) Norm',"SPMODE='Norm';drawSPRD()"],['4) Export',"fsSave(FSM)"]],'SPRD SPX BTC'],
@@ -774,8 +719,7 @@ async function vpro3(){let el=$('#B_VPRO');if(!el||!VPP||!VPP.length)return;cons
  const onR=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w)return;W=w;H=h;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};addEventListener('resize',onR);
  V3={rs:()=>{onR();vpSide()},stop(){run=0;removeEventListener('resize',onR);ren.dispose()},reset(){rx=.32;ry=-.7;cam.position.set(0,.4,5.2)}}}
 
-drawVPRO=function(){const el=$('#B_VPRO');if(!el)return;if(!VPP){el.innerHTML='<div class="g" style="padding:8px">loading 60 days of 5-min data…</div>';return}if(!VPP.length){el.innerHTML='<div class="d" style="padding:8px">no data</div>';return}if(!V3||V3.s!==VPP)vpro3().then(()=>{if(V3)V3.s=VPP})};
-drawGLOBE=function(){};
+function drawVPRO(){const el=$('#B_VPRO');if(!el)return;if(!VPP){el.innerHTML='<div class="g" style="padding:8px">loading 60 days of 5-min data…</div>';return}if(!VPP.length){el.innerHTML='<div class="d" style="padding:8px">no data</div>';return}if(!V3||V3.s!==VPP)vpro3().then(()=>{if(V3)V3.s=VPP})};
 
 /* ---------- Command line ---------- */
 function hl(m){const p=$('#P_'+m);if(!p){if(WINS[m])front(WINS[m]);else fs(m);return}document.querySelectorAll('.p.hl').forEach(e=>e.classList.remove('hl'));p.classList.add('hl');if(!LY)p.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>p.classList.remove('hl'),2500)}

@@ -45,14 +45,13 @@ async function surf3(host,o){const T=await T3();if(!host.isConnected)return null
  for(let j=0;j<nz;j+=gz)for(let i=0;i<nx-1;i++)wl.push(...P3(i,j),...P3(i+1,j));for(let i=0;i<nx;i+=gx)for(let j=0;j<nz-1;j++)wl.push(...P3(i,j),...P3(i,j+1));
  const wg=new T.BufferGeometry();wg.setAttribute('position',new T.BufferAttribute(new Float32Array(wl),3));grp.add(new T.LineSegments(wg,new T.LineBasicMaterial({color:0x000000,transparent:true,opacity:.45})));
  (o.lines||[]).forEach(L=>{const lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(new Float32Array(L.p.flat()),3));grp.add(new (L.seg?T.LineSegments:T.Line)(lg,new T.LineBasicMaterial({color:L.c,transparent:true,opacity:L.o||1,blending:L.add?T.AdditiveBlending:T.NormalBlending,depthWrite:false})))});
- /* VPRO-style: glowing point cloud on the surface + floor heat projection + back-wall profile + white cube */
+ /* VPRO-style: glowing point cloud on the surface + floor heat projection + white cube */
  {const pc=new Float32Array(col.length);for(let k=0;k<pc.length;k+=3){const t=(pos[k+1]+1)/1.85;pc[k]=col[k]*(.35+.9*t);pc[k+1]=col[k+1]*(.35+.9*t);pc[k+2]=col[k+2]*(.35+.9*t)}
   const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos.slice(),3));pg.setAttribute('color',new T.BufferAttribute(pc,3));
   grp.add(new T.Points(pg,new T.PointsMaterial({size:2.4,sizeAttenuation:false,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false})));
   const fp=pos.slice();for(let k=1;k<fp.length;k+=3)fp[k]=-.998;const fg=new T.BufferGeometry();fg.setAttribute('position',new T.BufferAttribute(fp,3));fg.setAttribute('color',new T.BufferAttribute(pc,3));fg.setIndex(idx);
   grp.add(new T.Mesh(fg,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false})));
-  const bw=[];for(let i=0;i<nx;i++){let m=-1;for(let j=0;j<nz;j++)m=Math.max(m,pos[(j*nx+i)*3+1]);bw.push(-1+2*i/(nx-1),m,-1)}const bg=new T.BufferGeometry();bg.setAttribute('position',new T.BufferAttribute(new Float32Array(bw),3));
-  grp.add(new T.Line(bg,new T.LineBasicMaterial({color:0xffa028,transparent:true,opacity:.7})))}
+ }
  grp.add(new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(2,2,2)),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85})));
  const gr=new T.GridHelper(2,10,0x2a2a2a,0x1a1a1a);gr.position.y=-1;grp.add(gr);
  const lay=document.createElement('div');lay.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';host.appendChild(lay);
@@ -80,13 +79,14 @@ const msg=(m,t,c='g')=>{const b=$('#B_'+m);if(b)b.innerHTML=`<div class="${c}" s
 /* =================== MC: Monte Carlo =================== */
 const MC={s:'NQ=F',m:'GBM',H:63,N:4000,tg:null,raw:null,sim:null};
 const MCN={GBM:'Geometric Brownian Motion',JUMP:'Merton Jump Diffusion',HESTON:'Heston Stochastic Vol'};
-async function loadMC(s){if(s){MC.s=s;MC.raw=null;MC.tg=null}if(!MC.raw){msg('MC','loading 2 years of daily data for '+esc(MC.s)+'…');try{const d=(await (await fetch(`/api/hist?s=${encodeURIComponent(MC.s)}&r=2y&i=1d`)).json()).d.filter(p=>p[1]>0);if(d.length<60)throw 0;MC.raw=d}catch(e){msg('MC','no history for '+esc(MC.s),'d');return}}
+let MCTOK=0;
+async function loadMC(s){const tok=++MCTOK;if(s&&s!=MC.s){MC.s=s;MC.raw=null;MC.tg=null;MC.sim=null}if(!MC.raw){msg('MC','loading 2 years of daily data for '+esc(MC.s)+'…');try{const d=(await (await fetch(`/api/hist?s=${encodeURIComponent(MC.s)}&r=2y&i=1d`)).json()).d.filter(p=>p[1]>0);if(tok!=MCTOK)return;if(d.length<60)throw 0;MC.raw=d}catch(e){if(tok==MCTOK)msg('MC','no history for '+esc(MC.s)+' – try e.g. MC NQ, MC AAPL, MC BTC','d');return}}
  calMC();simMC();drawMC()}
 function calMC(){const c=MC.raw.map(p=>p[1]),r=[];for(let i=1;i<c.length;i++)r.push(Math.log(c[i]/c[i-1]));
  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1))};
  const m=mean(r),s=sd(r),th=2.8*s,J=r.filter(x=>Math.abs(x)>th),D=r.filter(x=>Math.abs(x)<=th),rec=r.slice(-21);
  const sig=s*Math.sqrt(252);let mu=m*252+sig*sig/2;mu=Math.max(-.4,Math.min(.4,mu));
- MC.cal={S0:c.at(-1),mu,sig,n:r.length,lam:J.length/(r.length/252),mJ:J.length?mean(J):0,sJ:J.length>1?sd(J):s*3,sD:sd(D)*Math.sqrt(252),v0:sd(rec)**2*252,th:sig*sig,ka:3,xi:.6,rho:-.6,
+ MC.cal={S0:c.at(-1),mu,sig,lam:J.length/(r.length/252),mJ:J.length?mean(J):0,sJ:J.length>1?sd(J):s*3,sD:sd(D)*Math.sqrt(252),v0:sd(rec)**2*252,th:sig*sig,ka:3,xi:.6,rho:-.6,
   sk:r.reduce((a,x)=>a+((x-m)/s)**3,0)/r.length,ku:r.reduce((a,x)=>a+((x-m)/s)**4,0)/r.length};if(MC.tg==null)MC.tg=+(MC.cal.S0*1.05).toPrecision(4)}
 function simMC(){const C=MC.cal,N=MC.N,H=MC.H,dt=1/252,sq=Math.sqrt(dt),p=new Float32Array(N*(H+1)),k=Math.exp(C.mJ+C.sJ*C.sJ/2)-1;
  for(let n=0;n<N;n++){let S=C.S0,v=C.v0;p[n*(H+1)]=S;for(let t=1;t<=H;t++){const z=N01();
@@ -95,21 +95,21 @@ function simMC(){const C=MC.cal,N=MC.N,H=MC.H,dt=1/252,sq=Math.sqrt(dt),p=new Fl
   else{const vp=Math.max(v,0),z2=C.rho*z+Math.sqrt(1-C.rho*C.rho)*N01();S*=Math.exp((C.mu-vp/2)*dt+Math.sqrt(vp)*sq*z);v+=C.ka*(C.th-vp)*dt+C.xi*Math.sqrt(vp)*sq*z2}
   p[n*(H+1)+t]=S}}
  const fin=[];for(let n=0;n<N;n++)fin.push(p[n*(H+1)+H]);fin.sort((a,b)=>a-b);
- const qs=[.05,.25,.5,.75,.95].map(q=>{const o=[];for(let t=0;t<=H;t++){const col=[];for(let n=0;n<N;n+=2)col.push(p[n*(H+1)+t]);col.sort((a,b)=>a-b);o.push(pct(col,q))}return o});
+ const QL=[.05,.25,.5,.75,.95],qs=QL.map(()=>[]),col=new Float32Array(N);for(let t=0;t<=H;t++){for(let n=0;n<N;n++)col[n]=p[n*(H+1)+t];col.sort();QL.forEach((q,i)=>qs[i].push(pct(col,q)))}
  const rets=fin.map(v=>v/C.S0-1),v95=-pct(rets,.05),tail=rets.filter(x=>x<=-v95);
  MC.sim={p,fin,qs,var95:v95,cvar95:tail.length?-tail.reduce((a,b)=>a+b,0)/tail.length:v95,mean:fin.reduce((a,b)=>a+b,0)/N}}
-async function drawMC(){const sh=shell('MC',440);if(!sh||!MC.sim)return;const [h3,sd]=sh,C=MC.cal,S=MC.sim,H=MC.H,N=MC.N;
+async function drawMC(){if(!MC.sim||!MC.raw)return;const sh=shell('MC',440);if(!sh)return;const [h3]=sh,C=MC.cal,S=MC.sim,H=MC.H,N=MC.N;
  $('#S_MC').innerHTML=`<span class="t">${esc(MC.s)}</span> · ${MCN[MC.m]} · ${N.toLocaleString('en-US')} paths × ${H} days · μ ${P(C.mu)} σ ${P(C.sig)} p.a. · drag = rotate · wheel = zoom · dbl-click = auto-spin`;
  /* density surface: X = time, Z = price, Y = path density */
  const nt=Math.min(H,56),nb=72,lo=Math.min(C.S0,pct(S.fin,.004)),hi=Math.max(C.S0,pct(S.fin,.996)),G=[];
  for(let j=0;j<nt;j++){const t=1+Math.round(j*(H-1)/(nt-1)),cn=new Float32Array(nb);for(let n=0;n<N;n++){const b=Math.floor((S.p[n*(H+1)+t]-lo)/(hi-lo)*nb);if(b>=0&&b<nb)cn[b]++}
   G.push(cn.map((_,i)=>(cn[i-1]||0)*.25+cn[i]*.5+(cn[i+1]||0)*.25))}
- {const ref=Math.max(...G[Math.min(2,nt-1)]);for(const r of G)for(let i=0;i<nb;i++)r[i]=Math.min(1,Math.pow(r[i]/ref,.55))}
+ {const gm=Math.max(...G.map(r=>Math.max(...r)))||1;for(const r of G){const m=Math.max(...r)||1,a=.3+.7*Math.pow(m/gm,.45);for(let i=0;i<nb;i++)r[i]=a*Math.pow(r[i]/m,.9)}}
  const Zp=v=>-1+2*(v-lo)/(hi-lo),paths=[];for(let n=0;n<60;n++){const pts=[];for(let t=0;t<=H;t+=Math.max(1,Math.floor(H/80)))pts.push([-1+2*t/H,-.995,Math.max(-1,Math.min(1,Zp(S.p[n*(H+1)+t])))]);paths.push({p:pts,c:n%7?0xffa028:0x3d7bff,o:.35,add:1})}
  const med=S.qs[2].map((v,t)=>[-1+2*t/H,-.99,Zp(v)]),tgz=Zp(MC.tg);
  const lines=[...paths,{p:med,c:0xffffff,o:.95}];if(tgz>-1&&tgz<1)lines.push({p:[[-1,-.99,tgz],[1,-.99,tgz]],c:0xff433d,o:.9});
  const gl=await surf3(h3,{nx:nb,nz:nt,h:(i,j)=>G[j][i],lines,rot:[.5,-.95],gx:3,gz:2,
-  labels:[[-1,-1.1,-1,'D+1'],[1,-1.1,-1,'D+'+H],[1.05,-1.02,-1,fmtN(lo)],[1.05,-1.02,1,fmtN(hi)],[1.05,-1.1,0,'price'],[-1.08,1,-1,'intensity'],[1.05,-.98,Zp(C.S0),'S₀ '+fmtN(C.S0),'#ffd84a']],
+  labels:[[-1,-1.12,1.08,'D+1'],[1,-1.12,1.08,'D+'+H],[0,-1.16,1.1,'horizon →'],[1.08,-1.04,-1,fmtN(lo)],[1.08,-1.04,1,fmtN(hi)],[1.1,-1.1,0,'price →'],[-1.06,1.02,-1,'intensity'],[1.08,-.96,Zp(C.S0),'S₀ '+fmtN(C.S0),'#ffd84a']],
   bar:{t:'Density',l:['max','','','','','','','','','','0']},
   title:`MC ${esc(MC.s)} · ${MCN[MC.m]}<br><span style="color:#888">X = horizon · Z = price · height/colour = path intensity</span>`});
  Q3.MC={gl,rs:()=>{gl&&gl.rs();mcSide()}};mcSide()}
@@ -121,8 +121,8 @@ function mcSide(){const sd=$('#B_MC .qs');if(!sd||!MC.sim)return;const C=MC.cal,
  <tr><td class="t">Median</td><td>${fmtN(S.qs[2][H])}</td><td class="t">5% / 95%</td><td>${fmtN(S.qs[0][H])} / ${fmtN(S.qs[4][H])}</td></tr>
  <tr><td class="t">VaR 95%</td><td class="d">-${P(S.var95)}</td><td class="t">CVaR 95%</td><td class="d">-${P(S.cvar95)}</td></tr>
  <tr><td class="t">P(${MC.tg>=C.S0?'≥':'≤'} ${fmtN(MC.tg)})</td><td style="color:#ffd84a">${P(pT)}</td><td class="t">σ hist p.a.</td><td>${P(C.sig)}</td></tr>
- <tr><td class="t">${MC.m=='JUMP'?'λ jumps/yr':MC.m=='HESTON'?'√v₀ (21D)':'μ p.a.'}</td><td>${MC.m=='JUMP'?F(C.lam,1):MC.m=='HESTON'?P(Math.sqrt(C.v0)):P(C.mu)}</td><td class="t">${MC.m=='JUMP'?'jump μ / σ':MC.m=='HESTON'?'κ θ ξ ρ':'skew / kurt'}</td><td>${MC.m=='JUMP'?P(C.mJ)+' / '+P(C.sJ):MC.m=='HESTON'?`3 ${F(C.th,3)} .6 -.6`:F(C.sk)+' / '+F(C.ku)}</td></tr></table>`;
- const hist=MC.raw.slice(-120).map(p=>p[1]),hx=hist.map((_,i)=>i-hist.length+1),tx=[...Array(H+1)].map((_,i)=>i),q=S.qs,all=[...hist,q[0].reduce((a,b)=>Math.min(a,b)),q[4].reduce((a,b)=>Math.max(a,b))];
+ <tr><td class="t">${MC.m=='JUMP'?'λ jumps/yr':MC.m=='HESTON'?'√v₀ (21D)':'μ p.a.'}</td><td>${MC.m=='JUMP'?F(C.lam,1):MC.m=='HESTON'?P(Math.sqrt(C.v0)):P(C.mu)}</td><td class="t">${MC.m=='JUMP'?'jump μ / σ':MC.m=='HESTON'?'κ · √θ · ξ · ρ':'skew / kurt'}</td><td>${MC.m=='JUMP'?P(C.mJ)+' / '+P(C.sJ):MC.m=='HESTON'?`3 · ${P(Math.sqrt(C.th))} · .6 · -.6`:F(C.sk)+' / '+F(C.ku)}</td></tr></table>`;
+ const hist=MC.raw.slice(-120).map(p=>p[1]),hx=hist.map((_,i)=>i-hist.length+1),tx=[...Array(H+1)].map((_,i)=>i),q=S.qs,all=[...hist,...q[0],...q[4],MC.tg];
  const sp=[];for(let n=0;n<14;n++)sp.push({x:tx,y:[...Array(H+1)].map((_,t)=>S.p[n*(H+1)+t]),c:'#3d7bff',w:.8,a:.45});
  qp($('#mc1'),{xr:[hx[0],H],yr:[Math.min(...all)*.99,Math.max(...all)*1.01],xf:v=>v<=0?Math.round(v)+'d':'+'+Math.round(v)+'d',yf:fmtN,
   band:[{x:tx,lo:q[0],hi:q[4],c:'rgba(255,160,40,.13)'},{x:tx,lo:q[1],hi:q[3],c:'rgba(255,160,40,.28)'}],series:[...sp,{x:hx,y:hist,c:'#e8e8e8',w:1.5},{x:tx,y:q[2],c:'#ffa028',w:2}],
@@ -130,15 +130,15 @@ function mcSide(){const sd=$('#B_MC .qs');if(!sd||!MC.sim)return;const C=MC.cal,
  const nb=44,f=S.fin,lo=pct(f,.005),hi=pct(f,.995),bw=(hi-lo)/nb,cn=Array(nb).fill(0);f.forEach(v=>{const b=Math.floor((v-lo)/bw);if(b>=0&&b<nb)cn[b]++});const mx=Math.max(...cn),vr=C.S0*(1-S.var95);
  qp($('#mc2'),{xr:[lo,hi],yr:[0,mx*1.1],xf:fmtN,yf:v=>(v/MC.N*100).toFixed(1)+'%',nx:4,bars:cn.map((c,i)=>({x0:lo+i*bw,x1:lo+(i+1)*bw,y:c,c:lo+(i+.5)*bw<vr?'#ff433d':lo+(i+.5)*bw<C.S0?'#8a5a1c':'#ffa028'})),
   vl:[{x:C.S0,c:'#ffd84a',t:'S₀'},{x:vr,c:'#ff433d',t:'VaR95',o:13},{x:MC.tg,c:'#e8e8e8',t:'target',o:26}]})}
-window.MCmod=m=>{MC.m=m;simMC();drawMC()};window.MCset=(k,v)=>{if(!v||!isFinite(v))return;MC[k]=v;if(k=='tg'){mcSide();drawMC()}else{simMC();drawMC()}};
-window.MCgo=()=>{const s=sym(($('#mcs').value||'NQ').toUpperCase()),t=+$('#mct').value;if(s!=MC.s)loadMC(s);else if(t){MCset('tg',t)}};
+window.MCmod=m=>{if(MCN[m])MC.m=m;if(!MC.cal)return;simMC();drawMC()};window.MCset=(k,v)=>{if(!v||!isFinite(v)||v<=0)return;MC[k]=v;if(!MC.cal)return;if(k!='tg')simMC();drawMC()};
+window.MCgo=()=>{const s=sym(($('#mcs').value||'NQ').trim().toUpperCase()),t=+$('#mct').value;if(s!=MC.s)loadMC(s);else MCset('tg',t)};
 
 /* =================== YCRV: US Treasury curve =================== */
 let YC=null;
 async function loadYCRV(){if(!YC){msg('YCRV','loading US Treasury par yield curve (treasury.gov)…');try{const d=await (await fetch('/api/x/ycrv')).json();if(!d.d||!d.d.length)throw 0;
  d.d.forEach(r=>{const v=r[1];for(let i=0;i<v.length;i++)if(v[i]==null){let a=i-1,b=i+1;while(a>=0&&v[a]==null)a--;while(b<v.length&&v[b]==null)b++;v[i]=a>=0&&b<v.length?(v[a]+v[b])/2:a>=0?v[a]:v[b]}});YC=d}catch(e){msg('YCRV','treasury.gov not reachable – retry with YCRV','d');return}}drawYCRV()}
 const ycAgo=days=>{const L=YC.d,t=new Date(L.at(-1)[0]).getTime()-days*864e5;for(let i=L.length-1;i>=0;i--)if(new Date(L[i][0]).getTime()<=t)return L[i];return L[0]};
-async function drawYCRV(){const sh=shell('YCRV',450);if(!sh||!YC)return;const [h3,sd]=sh,L=YC.d,step=Math.max(1,Math.floor(L.length/150)),R=L.filter((_,i)=>i%step==0||i==L.length-1),nx=YC.ten.length,nz=R.length;
+async function drawYCRV(){if(!YC)return;const sh=shell('YCRV',450);if(!sh)return;const [h3]=sh,L=YC.d,step=Math.max(1,Math.floor(L.length/150)),R=L.filter((_,i)=>i%step==0||i==L.length-1),nx=YC.ten.length,nz=R.length;
  let lo=1e9,hi=-1e9;R.forEach(r=>r[1].forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)}));lo=Math.floor(lo*4)/4;hi=Math.ceil(hi*4)/4;const nv=v=>(v-lo)/(hi-lo),last=L.at(-1);
  $('#S_YCRV').innerHTML=`<span class="t">US Treasury Par Yield Curve</span> · ${R[0][0]} → ${last[0]} · ${L.length} sessions · source U.S. Treasury · drag = rotate · dbl-click = auto-spin`;
  const front=last[1].map((v,i)=>[-1+2*i/(nx-1),-1+1.85*nv(v)+.005,1]),m10=ycAgo(365)[1].map((v,i)=>[-1+2*i/(nx-1),-1+1.85*nv(v),1]);
@@ -177,7 +177,7 @@ function rndExp(S,ds,rows){const T=Math.max(.5,(new Date(ds+'T21:00:00Z')-Date.n
  const mom=g=>{let s_=0;for(let i=1;i<n;i++)s_+=(g(K[i])*f[i]+g(K[i-1])*f[i-1])/2*(K[i]-K[i-1]);return s_},mu=mom(x=>x),sd=Math.sqrt(mom(x=>(x-mu)**2)),sk=mom(x=>((x-mu)/sd)**3),ku=mom(x=>((x-mu)/sd)**4);
  const cdf=x=>{let s_=0;for(let i=1;i<n&&K[i]<=x;i++)s_+=(f[i]+f[i-1])/2*(K[i]-K[i-1]);return s_};
  const ln=K.map(k=>{const z=(Math.log(k/Fw)+atm*atm*T/2)/(atm*Math.sqrt(T));return npdf(z)/(k*atm*Math.sqrt(T))});
- return {ds,T,r,F:Fw,atm,K,f,ln,pts,iv,mu,sd,sk,ku,dn10:cdf(S*.9),up10:1-cdf(S*1.1),skew25:iv(-s)-iv(s),mv:atm*Math.sqrt(T)}}
+ return {ds,T,r,F:Fw,atm,K,f,ln,pts,iv,mu,sd,sk,ku,dn10:cdf(S*.9),up10:1-cdf(S*1.1),mv:atm*Math.sqrt(T)}}
 async function loadRND(s){if(s){RN.s=s;RN.d=null;RN.sel=0}if(!RN.d){msg('RND','loading option chain '+esc(RN.s)+' (Nasdaq, delayed) and fitting the implied vol smile…');
  try{if(!YC)try{const y=await (await fetch('/api/x/ycrv')).json();if(y.d&&y.d.length)YC=y}catch(e){}
   const d=await (await fetch('/api/x/opt?s='+encodeURIComponent(RN.s))).json();if(!d.ex||!d.ex.length)throw 0;
@@ -185,7 +185,7 @@ async function loadRND(s){if(s){RN.s=s;RN.d=null;RN.sel=0}if(!RN.d){msg('RND','l
   [7,14,30,45,60,90,120,180,270,365].forEach(t=>{const e=E.reduce((a,b)=>Math.abs(b[2]-t)<Math.abs(a[2]-t)?b:a,E[0]);if(e&&!pick.includes(e))pick.push(e)});
   const X=pick.sort((a,b)=>a[2]-b[2]).map(e=>rndExp(d.spot,e[0],e[1])).filter(Boolean);if(!X.length)throw 0;RN.d={spot:d.spot,asof:d.asof,X};RN.sel=Math.min(2,X.length-1)}
  catch(e){msg('RND','no usable option chain for '+esc(RN.s)+' (Nasdaq may throttle – retry)','d');return}}drawRND()}
-async function drawRND(){const sh=shell('RND',460);if(!sh||!RN.d)return;const [h3,sd]=sh,{spot,X}=RN.d,nz=X.length,nx=110;
+async function drawRND(){if(!RN.d)return;const sh=shell('RND',460);if(!sh)return;const [h3]=sh,{spot,X}=RN.d,nz=X.length,nx=110;
  const mlo=Math.max(.55,Math.min(...X.map(e=>Math.exp(-3.2*e.mv)))),mhi=Math.min(1.45,Math.max(...X.map(e=>Math.exp(2.6*e.mv))));
  const G=X.map(e=>{const row=[];for(let i=0;i<nx;i++){const K=spot*(mlo+(mhi-mlo)*i/(nx-1));let j=e.K.findIndex(k=>k>=K);row.push(j<=0?0:e.f[j-1]+(e.f[j]-e.f[j-1])*(K-e.K[j-1])/(e.K[j]-e.K[j-1]))}const mx=Math.max(...row)||1;return row.map(v=>v/mx)});
  $('#S_RND').innerHTML=`<span class="t">${esc(RN.s)}</span> · spot ${fmtN(spot)} · ${nz} expiries · Breeden–Litzenberger on smoothed implied-vol smile · ${esc(RN.d.asof||'')}`;
@@ -215,7 +215,7 @@ window.MC_=MC;window.Q3_=m=>Q3[m]&&Q3[m].gl&&Q3[m].gl.reset();
 LOADW.MC=()=>loadMC();LOADW.YCRV=()=>loadYCRV();LOADW.RND=()=>loadRND();
 DRAW.MC=()=>Q3.MC&&Q3.MC.rs();DRAW.YCRV=()=>Q3.YCRV&&Q3.YCRV.rs();DRAW.RND=()=>Q3.RND&&Q3.RND.rs();
 const _run=run;run=function(v){const u=(v||'').trim().toUpperCase().replace(/\s+/g,' '),w=u.split(' ');
- if(w[0]=='MC'||w.at(-1)=='MC'&&w.length==2){const s=w[0]=='MC'?w[1]:w[0];const o=w[0]=='MC'?w[2]:null;if(o&&MCN[o])MC.m=o;if(WINS.MC){if(s)loadMC(sym(s));else drawMC();front(WINS.MC)}else{if(s){MC.s=sym(s);MC.raw=null;MC.tg=null}fs('MC')}return}
+ if(w[0]=='MC'||w.at(-1)=='MC'&&w.length==2){const s=w[0]=='MC'?w[1]:w[0];const o=w[0]=='MC'?w[2]:null;if(o&&MCN[o])MC.m=o;if(WINS.MC){if(s)loadMC(sym(s));else drawMC();front(WINS.MC)}else{if(s&&sym(s)!=MC.s){MC.s=sym(s);MC.raw=null;MC.tg=null;MC.sim=null}fs('MC')}return}
  if(['YCRV','YC','UST','CURVE'].includes(u)){if(WINS.YCRV)front(WINS.YCRV);else fs('YCRV');return}
  if(w[0]=='RND'||w[0]=='PDF'){const s=w[1]||RN.s;if(WINS.RND){front(WINS.RND);if(s!=RN.s)loadRND(s)}else{if(s!=RN.s){RN.s=s;RN.d=null}fs('RND')}return}
  return _run(v)};
