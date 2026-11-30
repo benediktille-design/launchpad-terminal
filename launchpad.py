@@ -1,6 +1,4 @@
-"""Launchpad Terminal – local data server + app window (Windows).
-Run:  python launchpad.py   (needs: pip install requests)
-Closes itself when all terminal windows are closed."""
+"""Launchpad Terminal – eine Datei: Datenserver + Fenster. Schließt man alle Terminal-Fenster, beendet sich das Programm."""
 import ctypes, json, os, socket, subprocess, sys, threading, time, webbrowser
 from ctypes import wintypes
 from datetime import datetime, timezone
@@ -185,6 +183,34 @@ def comtrade(rep):
     rows = [r for r in rows if not any(w in r["p"] for w in ("Areas", "nes", "World", "Bunkers", "Free Zones"))]
     for r in rows: r["saldo"] = r["x"] - r["m"]
     return dict(jahr=jahr, rows=sorted(rows, key=lambda r: -(r["x"] + r["m"]))[:28])
+def ycrv():
+    import csv, io
+    rows = []
+    for y in (datetime.now().year - 2, datetime.now().year - 1, datetime.now().year):
+        try:
+            t = requests.get(f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv", headers=UA, timeout=40).text
+            rows += list(csv.reader(io.StringIO(t)))[1:]
+        except Exception: pass
+    ten = ["1 Mo", "2 Mo", "3 Mo", "4 Mo", "6 Mo", "1 Yr", "2 Yr", "3 Yr", "5 Yr", "7 Yr", "10 Yr", "20 Yr", "30 Yr"]
+    hdr = ["Date", "1 Mo", "1.5 Month", "2 Mo", "3 Mo", "4 Mo", "6 Mo", "1 Yr", "2 Yr", "3 Yr", "5 Yr", "7 Yr", "10 Yr", "20 Yr", "30 Yr"]
+    out = {}
+    for r in rows:
+        if len(r) != len(hdr): continue
+        m, d, y = r[0].split("/"); k = f"{y}-{m}-{d}"
+        out[k] = [float(r[hdr.index(t)]) if r[hdr.index(t)] not in ("", "N/A") else None for t in ten]
+    ks = sorted(out)
+    return dict(ten=["1M", "2M", "3M", "4M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "20Y", "30Y"], yrs=[1/12, 2/12, .25, 4/12, .5, 1, 2, 3, 5, 7, 10, 20, 30], d=[[k, out[k]] for k in ks])
+def optchain(sym):
+    sym = sym.upper(); ac = "etf" if sym in ("SPY", "QQQ", "IWM", "GLD", "SLV", "USO", "TLT", "DIA", "XLE", "XLF", "SMH", "UNG", "HYG", "EEM") else "stocks"
+    j = requests.get(f"https://api.nasdaq.com/api/quote/{sym}/option-chain?assetclass={ac}&limit=10000&fromdate=all&todate=undefined&excode=oprac&callput=callput&money=all&type=all", headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}, timeout=40).json()["data"]
+    import re
+    spot = float(re.search(r"\$([\d,.]+)", j["lastTrade"]).group(1).replace(",", ""))
+    num = lambda v: None if v in (None, "--", "") else float(str(v).replace(",", ""))
+    ex = {}; cur = None
+    for r in j["table"]["rows"]:
+        if r.get("expirygroup"): cur = datetime.strptime(r["expirygroup"], "%B %d, %Y").strftime("%Y-%m-%d"); ex[cur] = []; continue
+        if cur and r.get("strike"): ex[cur].append([num(r["strike"]), num(r["c_Bid"]), num(r["c_Ask"]), num(r["p_Bid"]), num(r["p_Ask"]), num(r["c_Openinterest"]) or 0, num(r["p_Openinterest"]) or 0])
+    return dict(s=sym, spot=spot, asof=j["lastTrade"], ex=[[k, sorted(v)] for k, v in sorted(ex.items()) if len(v) >= 8])
 def korrel(syms):
     out = {}
     for s in syms: out[s] = markt_hist(s, "6mo", "1d")
@@ -252,6 +278,8 @@ class H(SimpleHTTPRequestHandler):
             elif w == "trade": o = gecacht("tr" + g("r", "156"), 86400 * 7, lambda: comtrade(g("r", "156")))
             elif w == "korrel": o = gecacht("ko" + g("s", ""), 3600, lambda: korrel(g("s", "NQ=F").split(",")))
             elif w == "fa": o = gecacht("fa" + g("s", "NVDA"), 86400, lambda: fa(g("s", "NVDA")))
+            elif w == "ycrv": o = gecacht("ycrv", 3600 * 3, ycrv)
+            elif w == "opt": o = gecacht("opt" + g("s", "SPY"), 900, lambda: optchain(g("s", "SPY")))
             elif w == "countries": o = gecacht("countries", 86400 * 30, lambda: requests.get("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json", timeout=30).json())
             elif w == "land": o = gecacht("land", 86400 * 30, lambda: requests.get("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json", timeout=30).json())
             else: o = {}

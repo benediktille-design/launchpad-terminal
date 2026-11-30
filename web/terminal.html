@@ -802,12 +802,12 @@ const LPM=[['Markets',[['GMM','Global Macro Movers'],['WEI','World Equity Indice
  ['Company',[['NVDA DES','Description / Dashboard'],['NVDA FA','Financial Analysis (10-K)'],['EARN','Earnings Calendar'],['MOV','Top / Bottom Performers']]],
  ['Rates, Vol & Positioning',[['WB','World Bond Monitor'],['VOL','Volatility Monitor'],['FUT NQ','Futures Curve'],['COT NQ','Commitments of Traders'],['CORR','Correlation Matrix']]],
  ['Macro & World',[['ECO','Economic Calendar'],['ECTR','Trade Flow'],['GLOBE','World Equity Map / Globe'],['N','Top News']]],
- ['3D',[['VPRO NQ','Volume Cloud 3D'],['GC','Futures Curve Surface 3D']]],['Commodities',[['MAP','Crop & Weather Map'],['OIL','Oil Monitor']]],['Tools',[['ALRT','Alerts'],['RESET','Reset View'],['HELP','Help']]]];
+ ['Quant & 3D',[['MC NQ','Monte Carlo Simulation (GBM / Jump / Heston)'],['RND SPY','Risk-Neutral Implied Density'],['YCRV','US Treasury Curve 3D'],['VPRO NQ','Volume Cloud 3D'],['GC','Futures Curve Surface 3D']]],['Commodities',[['MAP','Crop & Weather Map'],['OIL','Oil Monitor']]],['Tools',[['ALRT','Alerts'],['RESET','Reset View'],['HELP','Help']]]];
 $('#lpmenu').innerHTML=LPM.map(([h,L])=>`<div class="h">${h}</div>`+L.map(([c,d])=>`<div class="i" data-c="${c}"><span>${c}</span>${d}</div>`).join('')).join('');
 const PGS=[['main','1) Main','Market overview'],['risiko','2) Risk','Vol, correlation, futures, COT'],['firma','3) Company','Dashboard, performers, earnings, news'],['makro','4) Macro','Bonds, indices, trade flow, calendar'],['links','5) Monitor','Chart, market map, most active, news']];
 $('#pgmenu').innerHTML='<div class="h">Pages</div>'+PGS.map(([k,l,d])=>`<div class="i${k==SCREEN?' on':''}" data-p="${k}"><span>${l}</span>${d}</div>`).join('');
 $('#pgcur').textContent=(PGS.find(p=>p[0]==SCREEN)||[0,'Pages'])[1];
-$('#vwmenu').innerHTML=`<div class="h">World & 3D</div><div class="i" data-c="GLOBE"><span>GLOBE</span>World Equity Map / Globe 3D</div><div class="i" data-c="VPRO NQ"><span>VPRO</span>Volume Cloud 3D</div><div class="i" data-c="GC"><span>GC</span>Futures Curve Surface 3D</div><div class="h">Commodities</div><div class="i" data-c="MAP"><span>MAP</span>Crop & Weather Map (oil, jets, tankers)</div><div class="i" data-c="OIL"><span>OIL</span>Oil Monitor (prices, midstream, news)</div>
+$('#vwmenu').innerHTML=`<div class="h">World & 3D</div><div class="i" data-c="GLOBE"><span>GLOBE</span>World Equity Map / Globe 3D</div><div class="i" data-c="VPRO NQ"><span>VPRO</span>Volume Cloud 3D</div><div class="i" data-c="GC"><span>GC</span>Futures Curve Surface 3D</div><div class="h">Quant</div><div class="i" data-c="MC NQ"><span>MC</span>Monte Carlo 3D (GBM / Jump / Heston)</div><div class="i" data-c="RND SPY"><span>RND</span>Risk-Neutral Implied Density 3D</div><div class="i" data-c="YCRV"><span>YCRV</span>US Treasury Curve 3D</div><div class="h">Commodities</div><div class="i" data-c="MAP"><span>MAP</span>Crop & Weather Map (oil, jets, tankers)</div><div class="i" data-c="OIL"><span>OIL</span>Oil Monitor (prices, midstream, news)</div>
 <div class="h">View</div><div class="i" data-a="save"><span>SAVE</span>Save View (store layout)</div><div class="i" data-c="RESET"><span>RESET</span>Reset layout</div><div class="i" data-a="close"><span>CLOSE</span>Close all windows</div><div class="i" data-c="HELP"><span>HELP</span>Help & commands</div>`;
 document.querySelectorAll('#bar2 .dd').forEach(dd=>dd.onclick=e=>{const it=e.target.closest('.ddm div.i'),m=dd.querySelector('.ddm');
  if(it){m.style.display='none';if(it.dataset.p)location.search='?screen='+it.dataset.p;else if(it.dataset.a=='save'){try{localStorage.setItem(OKEY,JSON.stringify(ORDER))}catch(_){}$('#status').innerHTML='<span class="t">View saved</span>'}else if(it.dataset.a=='close'){Object.keys(WINS).forEach(fsClose);gpClose()}else run(it.dataset.c);return}
@@ -835,7 +835,8 @@ load();loadNews();if($('#B_SEAS'))loadSEAS('NQ=F');loadBonds();loadECTR('CHN');i
 setInterval(()=>{if($('#B_FUT'))loadFUT(FUTR)},300000);setInterval(loadBonds,3600000);setInterval(load,30000);setInterval(loadNews,300000);
 addEventListener('load',()=>setTimeout(renderAll,300));
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(renderAll,150)});
-</script></body></html>
+</script><script src="quant.js"></script>
+</body></html>
 <script>
 (()=>{const o=$('#gp'),bar=o.querySelector('.tb');o.addEventListener('mousedown',()=>front(o));bar.onmousedown=e=>{if(e.target.tagName=='SPAN')return;e.preventDefault();const sx=e.clientX-o.offsetLeft,sy=e.clientY-o.offsetTop;
  const mv=ev=>{o.style.left=Math.max(0,ev.clientX-sx)+'px';o.style.top=Math.max(48,ev.clientY-sy)+'px'},up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up)};addEventListener('mousemove',mv);addEventListener('mouseup',up)};

@@ -7,7 +7,7 @@ A dark, amber-on-black market terminal for Windows, inspired by professional tra
 ## Features
 
 - **Launchpad pages** (menu *Pages*): Main, Risk, Company, Macro, Monitor. Each page is a grid of panels you can rearrange by dragging a panel header onto another one.
-- **Command line** (top left, just start typing), e.g. `NQ GP`, `NVDA FA`, `SPRD SPX BTC`, `COT GC`, `FUT CL`, `ECTR USA`, `GLOBE`, `VPRO ES`, `ALRT NQ > 25000`, `HELP`.
+- **Command line** (top left, just start typing), e.g. `NQ GP`, `NVDA FA`, `SPRD SPX BTC`, `COT GC`, `FUT CL`, `ECTR USA`, `GLOBE`, `VPRO ES`, `MC NQ HESTON`, `RND SPY`, `YCRV`, `ALRT NQ > 25000`, `HELP`.
 - **Function windows**: functions open as movable, resizable windows inside the app (drag the red title bar, double-click it to maximize, ESC closes the top window).
 - **Panels and functions**:
   - GMM (global macro movers), WEI (world indices with open/closed status), HMOV (heat monitor with 52-week range), MOST, IMAP (treemap), MOV
@@ -15,13 +15,16 @@ A dark, amber-on-black market terminal for Windows, inspired by professional tra
   - DES / CO (company dashboard), FA (10-K financials from SEC EDGAR), EARN (earnings calendar)
   - WB (US Treasuries, ECB euro curves), VOL (VIX term structure and vol indices), FUT (futures curves), COT (CFTC positioning), CORR (correlation matrix)
   - ECO (economic calendar), ECTR (trade flow, UN Comtrade), N (news)
+  - MC (Monte Carlo: GBM, Merton jump diffusion, Heston; 3D path-intensity surface, fan chart, VaR/CVaR, target probability)
+  - RND (risk-neutral implied density via Breeden-Litzenberger from delayed Nasdaq option chains; 3D density by expiry, IV smile)
+  - YCRV (US Treasury par yield curve as 3D surface over time, 2s10s / 3m10y spreads, tenor monitor)
   - GLOBE (3D world equity map), VPRO (3D volume cloud with volume profile), GC (3D futures curve surface)
   - MAP (crop and weather map) and OIL (oil monitor)
   - ALRT (price alerts with sound and Windows notification)
 
 ## Data sources (all free, no key)
 
-Yahoo Finance chart API (prices), ForexFactory weekly calendar, Google News / CNBC / Yahoo / EIA RSS, Open-Meteo (weather), SEC EDGAR (financials), ECB Data API (euro yields), CFTC Socrata (COT), Nasdaq (earnings), UN Comtrade (trade flow), world-atlas / Natural Earth (map shapes). Globe textures and the bundled `three.js` are from the three.js project (MIT).
+Yahoo Finance chart API (prices), ForexFactory weekly calendar, Google News / CNBC / Yahoo / EIA RSS, Open-Meteo (weather), SEC EDGAR (financials), ECB Data API (euro yields), CFTC Socrata (COT), Nasdaq (earnings, option chains), U.S. Treasury (par yield curve), UN Comtrade (trade flow), world-atlas / Natural Earth (map shapes). Globe textures and the bundled `three.js` are from the three.js project (MIT).
 
 ## Requirements
 
