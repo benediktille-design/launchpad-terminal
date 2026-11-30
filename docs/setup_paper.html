@@ -1,0 +1,54 @@
+﻿<!doctype html><html><head><meta charset="utf-8"><title>Launchpad Terminal – Setup Note</title>
+<style>
+@page{size:A4;margin:14mm 15mm 12mm}
+body{font-family:"Times New Roman",Times,serif;font-size:9.6pt;line-height:1.28;color:#000;margin:0}
+.top{display:flex;justify-content:space-between;font-size:7.5pt;border-bottom:.6pt solid #000;padding-bottom:2pt;margin-bottom:8pt;font-family:Arial,sans-serif;color:#333}
+h1{font-size:15.5pt;text-align:center;margin:2pt 0 3pt;font-weight:bold;line-height:1.15}
+.au{text-align:center;font-size:9.5pt;margin-bottom:1pt}.af{text-align:center;font-size:8pt;font-style:italic;color:#333;margin-bottom:7pt}
+.abs{margin:0 22pt 6pt;font-size:8.8pt;text-align:justify}.abs b{font-variant:small-caps}
+.kw{margin:0 22pt 8pt;font-size:8.2pt}
+.cols{column-count:2;column-gap:14pt;text-align:justify}
+h2{font-size:9.8pt;margin:6pt 0 2pt;font-variant:small-caps;break-after:avoid}
+p{margin:0 0 4pt}
+code,.c{font-family:Consolas,"Courier New",monospace;font-size:7.9pt}
+pre{font-family:Consolas,"Courier New",monospace;font-size:7.6pt;background:#f2f2f2;border-left:2pt solid #999;padding:3pt 5pt;margin:2pt 0 5pt;white-space:pre-wrap;break-inside:avoid}
+ol,ul{margin:0 0 4pt;padding-left:13pt}li{margin-bottom:1.5pt}
+table{border-collapse:collapse;width:100%;font-size:7.8pt;margin:2pt 0 5pt;break-inside:avoid}th,td{border-top:.4pt solid #000;border-bottom:.4pt solid #000;padding:1.2pt 3pt;text-align:left;vertical-align:top}th{border-top:1pt solid #000}
+.fn{font-size:7pt;border-top:.4pt solid #000;margin-top:6pt;padding-top:2pt;color:#333}
+</style></head><body>
+<div class="top"><span>Technical Note · Working Paper Series</span><span>Version 1.0 · November 2026</span></div>
+<h1>Launchpad Terminal: A Free-Data Market Terminal for Windows<br><span style="font-size:11.5pt;font-weight:normal">Architecture, Installation and Usage</span></h1>
+<div class="au">Launchpad Terminal Project</div>
+<div class="af">Open distribution · no affiliation with any market-data vendor</div>
+<div class="abs"><b>Abstract.</b> This note documents <i>Launchpad Terminal</i>, a single-machine market terminal in the visual tradition of professional trading workstations (amber-on-black typography, red function bars, multi-panel launchpads). It covers equities, futures, rates, FX, crypto, positioning, fundamentals and macro data, and adds 3D views: a world equity globe, a volume cloud and a futures-curve surface. It relies exclusively on free public sources and requires no API keys, accounts or subscriptions. We describe the two-tier architecture, four installation routes (pre-built executable, Python source, self-built executable, AI-assisted setup via <span class="c">HANDOFF.md</span>), the command language and the data limitations.</div>
+<div class="kw"><b>Keywords:</b> market data terminal, open data, financial visualization, Windows. <b>JEL:</b> G10, G17, C88.</div>
+<div class="cols">
+<h2>1. Architecture</h2>
+<p>The system has two tiers. (i) A local Python server (<span class="c">launchpad.py</span>, about 400 lines, only dependency <span class="c">requests</span>) polls public endpoints in background threads. It caches results in <span class="c">%LOCALAPPDATA%\LaunchpadTerminal</span> and serves JSON plus the web app on <span class="c">localhost:8777</span>. (ii) A browser front end (<span class="c">web/terminal.html</span>, canvas and WebGL via a bundled three.js) runs in a frameless Microsoft Edge app window. When all terminal windows are closed, the process exits by itself. No data leaves the machine except requests to the public sources.</p>
+<h2>2. Requirements</h2>
+<p>Windows 10/11, Microsoft Edge (preinstalled; otherwise the default browser is used), an internet connection, and, for routes B and C only, Python ≥ 3.10.</p>
+<h2>3. Installation</h2>
+<p><b>Route A: executable.</b> Double-click <span class="c">LaunchpadTerminal.exe</span> (about 50 MB, self-contained). On first start, SmartScreen may flag the unsigned file: choose <i>More info → Run anyway</i>. Quotes populate within about 30 s.</p>
+<p><b>Route B: from source.</b> Unzip the package, then:</p>
+<pre>cd LaunchpadTerminal
+python -m pip install -r requirements.txt
+python launchpad.py</pre>
+<p><b>Route C: build the executable.</b></p>
+<pre>python -m pip install -r requirements.txt pyinstaller
+python build_exe.py   # -> dist\LaunchpadTerminal.exe</pre>
+<p><b>Route D: AI-assisted.</b> Open Claude Code in the unzipped folder and say: <i>“Read HANDOFF.md and start the terminal for me.”</i> The file tells the assistant how to install Python, start the server, check <span class="c">/api/markt</span> and optionally build the executable.</p>
+<h2>4. Usage</h2>
+<p>Typing anywhere focuses the command line (top left, amber). The toolbar menus are <i>Launchpad</i> (all functions), <i>Pages</i> (five layouts: Main, Risk, Company, Macro, Monitor) and <i>Views</i> (3D, commodities, tools). Functions open as movable, resizable windows: drag the red title bar to move, double-click to maximize, <span class="c">ESC</span> to close. Panels can be swapped by dragging their headers.</p>
+<table><tr><th>Command</th><th>Function</th></tr>
+<tr><td class="c">NQ GP</td><td>Line chart, volume, moving averages, PNG export</td></tr>
+<tr><td class="c">NVDA FA</td><td>10-K financials (SEC EDGAR) and company dashboard</td></tr>
+<tr><td class="c">SPRD SPX BTC</td><td>Spread with mean, σ, percentile and histogram</td></tr>
+<tr><td class="c">COT GC · FUT CL</td><td>CFTC positioning · futures curve</td></tr>
+<tr><td class="c">GLOBE · VPRO ES · GC</td><td>3D equity globe · volume cloud · curve surface</td></tr>
+<tr><td class="c">MAP · OIL · ECTR USA</td><td>Crop/weather map · oil monitor · trade flow</td></tr>
+<tr><td class="c">ALRT NQ &gt; 25000</td><td>Price alert with sound and Windows notification</td></tr></table>
+<h2>5. Data and Limitations</h2>
+<p>Sources: Yahoo Finance chart API (prices, ~15 min delay, crypto live), ForexFactory, Google News/CNBC/Yahoo/EIA RSS, Open-Meteo, SEC EDGAR, ECB Data API, CFTC Socrata, Nasdaq, UN Comtrade, Natural Earth. Yahoo is unofficial and may throttle. Futures show the last session on weekends. Sovereign yields outside the US and EU are labelled DEMO. Settings are reset by deleting <span class="c">%LOCALAPPDATA%\LaunchpadTerminal</span>.</p>
+<div class="fn">Disclaimer: for information and education only; not investment advice. Third-party trademarks belong to their owners. three.js © its authors (MIT).</div>
+</div></body></html>
+
